@@ -1,0 +1,39 @@
+# Environment
+.env
+.env.local
+*.local
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Python / backend
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Database & uploads
+*.sqlite3
+*.db
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build / coverage
+coverage/
+*.log

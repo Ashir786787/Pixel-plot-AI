@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="PixelPilot AI">
+  <rect width="48" height="48" rx="12" fill="#142542" />
+  <path d="M12 31 24 10l12 21" fill="none" stroke="#2563EB" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M24 21v15" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" />
+  <circle cx="24" cy="38" r="3" fill="#FFFFFF" />
+</svg>

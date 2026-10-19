@@ -9,6 +9,41 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 
 ---
 
+## Repository Status
+
+| Area | State |
+|---|---|
+| Frontend UI (React 19 + Vite + TypeScript + Tailwind CSS) | Complete interface on mock data |
+| Pages | Dashboard, New Audit, Audit Report, History, Settings |
+| Backend (FastAPI + Pydantic) | Skeleton with `/api/health` and a passing test |
+| Vision model integration | Not connected yet (Phase 2 of the build order) |
+
+### Getting started
+
+**Frontend**
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173
+```
+
+**Backend**
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+pip install -r requirements.txt
+uvicorn app.main:app --reload # http://localhost:8000  (docs at /docs)
+```
+
+The interface currently runs entirely on sample audit data in
+`frontend/src/services/mockData.ts` so the product can be reviewed before the
+vision model is wired in.
+
+---
+
 ## 1. Executive Summary
 
 PixelPilot AI is a web application that helps developers and designers review website and application interfaces. A user uploads a screenshot or submits a permitted public website URL. PixelPilot analyzes the visible interface with a vision-capable language model, identifies potential design and usability issues, ranks findings, and recommends practical improvements. The platform will combine generative AI with deterministic checks where possible, then present results in a professional dashboard.
