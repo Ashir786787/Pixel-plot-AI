@@ -4,21 +4,24 @@ import { IconAlert, IconArrowRight, IconLink } from '@/components/ui/icons'
 import { validateUrl } from '@/utils/validation'
 
 interface UrlFormProps {
-  onSubmit: (url: string) => void
+  onSubmit?: (url: string) => void
+  disabled?: boolean
+  submitting?: boolean
 }
 
-export function UrlForm({ onSubmit }: UrlFormProps) {
+export function UrlForm({ onSubmit, disabled = false, submitting = false }: UrlFormProps) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string>()
 
   function handleSubmit() {
+    if (disabled || submitting) return
     const result = validateUrl(value.trim())
     if (!result.valid) {
       setError(result.error)
       return
     }
     setError(undefined)
-    onSubmit(value.trim())
+    onSubmit?.(value.trim())
   }
 
   return (
@@ -29,16 +32,22 @@ export function UrlForm({ onSubmit }: UrlFormProps) {
           <input
             type="url"
             value={value}
+            disabled={disabled || submitting}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') handleSubmit()
             }}
             placeholder="https://example.com/pricing"
-            className="focus-ring h-11 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint"
+            className="focus-ring h-11 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
-        <Button size="lg" onClick={handleSubmit} icon={<IconArrowRight />}>
-          Capture
+        <Button
+          size="lg"
+          onClick={handleSubmit}
+          disabled={disabled || submitting}
+          icon={<IconArrowRight />}
+        >
+          {submitting ? 'Capturing…' : 'Capture'}
         </Button>
       </div>
       {error ? (
@@ -48,7 +57,7 @@ export function UrlForm({ onSubmit }: UrlFormProps) {
         </p>
       ) : (
         <p className="mt-2 text-xs text-ink-soft">
-          URL capture is a Phase 2 feature. Only public pages are supported.
+          Only public http/https pages can be captured. Private and internal addresses are blocked.
         </p>
       )}
     </div>

@@ -13,34 +13,113 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 
 | Area | State |
 |---|---|
-| Frontend UI (React 19 + Vite + TypeScript + Tailwind CSS) | Complete interface on mock data |
+| Frontend UI (React 19 + Vite + TypeScript + Tailwind CSS) | Complete interface, wired to the live API |
 | Pages | Dashboard, New Audit, Audit Report, History, Settings |
-| Backend (FastAPI + Pydantic) | Skeleton with `/api/health` and a passing test |
-| Vision model integration | Not connected yet (Phase 2 of the build order) |
+| Backend (FastAPI + Pydantic) | Upload, guarded URL capture, vision adapter, validation, scoring, persistence |
+| Vision model integration | Groq adapter implemented; offline mock provider is the default |
+| Persistence | SQLite audit history, retrieval and deletion |
+| URL capture | Playwright capture of public pages with SSRF protections |
+| Redesign / PDF export | Not built yet (later phases) |
+| Tests | 85 backend tests passing; frontend build and lint clean |
+
+### What works end to end
+
+- Screenshot upload with real PNG/JPEG validation, EXIF rotation, alpha
+  flattening, pixel/size limits, and resizing to a bounded long edge.
+- Pluggable vision service: `VISION_PROVIDER=mock` works entirely offline;
+  `VISION_PROVIDER=groq` calls Groq's OpenAI-compatible vision endpoint with
+  JSON mode and the verified `qwen/qwen3.8-27b` model.
+- Strict Pydantic validation of model output, category/severity normalisation,
+  duplicate removal, and the documented priority formula.
+- Transparent category scoring across all six categories plus an overall
+  heuristic audit score.
+- SQLite persistence, dashboard summary, audit history, report retrieval, and
+  deletion of both metadata and the stored screenshot.
+- Guarded public URL capture through headless Chromium: the page is rendered at
+  the selected viewport, screenshotted, and pushed through the same vision,
+  validation, scoring, and persistence pipeline as uploads.
+- SSRF defences on the initial URL, every redirect, and every subresource
+  request: only http/https on public addresses and allowed ports (80/443 by
+  default) are reachable; loopback, private, link-local, multicast, and
+  reserved destinations are blocked.
+- Frontend loading, progress, retry, empty, not-found, and backend-unavailable
+  states. The report displays the actual uploaded or captured screenshot and AI
+  summary.
+
+### Not built yet
+
+- axe-core and other browser-derived accessibility checks.
+- Redesign specifications and CSS/React suggestions for individual findings.
+- PDF export.
+- Gemini provider adapter (the configuration fields are reserved).
 
 ### Getting started
+
+**Backend**
+
+```bash
+copy .env.example .env
+cd backend
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+pip install -r requirements.txt
+python -m playwright install chromium
+uvicorn app.main:app --reload # http://localhost:8000  (docs at /docs)
+```
+
+`playwright install chromium` downloads the headless browser used by URL
+capture. Skipping it only disables URL mode; screenshot uploads still work. If
+Chromium cannot be launched, `POST /api/audits/url` returns 503 and the UI shows
+a retryable error.
+
+The default `.env` uses the offline mock provider, so no API key is required
+for development. To use the real model, set:
+
+```env
+VISION_PROVIDER=groq
+GROQ_API_KEY=your-key
+GROQ_VISION_MODEL=qwen/qwen3.8-27b
+```
+
+The backend loads `.env` from either the project root or `backend/.env`.
+SQLite data is stored in `backend/pixelpilot.db`; screenshots are stored in
+`backend/storage/uploads/` and served read-only at `/api/uploads/...`.
 
 **Frontend**
 
 ```bash
 cd frontend
 npm install
-npm run dev      # http://localhost:5173
+copy .env.example .env.local  # optional; defaults to http://localhost:8000
+npm run dev                   # http://localhost:5173
 ```
 
-**Backend**
+**Checks**
 
 ```bash
 cd backend
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-pip install -r requirements.txt
-uvicorn app.main:app --reload # http://localhost:8000  (docs at /docs)
+.venv\Scripts\python.exe -m pytest -q
+
+cd ../frontend
+npm run lint
+npm run build
 ```
 
-The interface currently runs entirely on sample audit data in
-`frontend/src/services/mockData.ts` so the product can be reviewed before the
-vision model is wired in.
+Key API endpoints: `GET /api/health`, `POST /api/audits/upload`,
+`POST /api/audits/url`, `GET /api/audits`, `GET /api/audits/summary`,
+`GET /api/audits/{id}`, `DELETE /api/audits/{id}`.
+
+URL capture is submitted as JSON:
+
+```json
+{ "url": "https://example.com/pricing", "viewport": "1440 x 900" }
+```
+
+Errors map to HTTP statuses the UI can act on: invalid or blocked URL → 400,
+capture disabled or browser unavailable → 503, load timeout → 504, and a failed
+render → 502. Private-address capture is disabled by default;
+`URL_CAPTURE_ALLOW_PRIVATE=true` exists only for local integration tests.
+
 
 ---
 

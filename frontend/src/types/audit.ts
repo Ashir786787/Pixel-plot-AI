@@ -30,10 +30,12 @@ export interface Finding {
   implementation?: string
   coordinates?: { x: number; y: number; width: number; height: number }
   limitations?: string
+  priority?: number
 }
 
 export interface CategoryScore {
   category: CategoryId
+  label?: string
   score: number
   findingCount: number
 }
@@ -50,6 +52,7 @@ export interface AuditSummary {
 }
 
 export interface AuditReport extends AuditSummary {
+  summary?: string
   sourceLabel: string
   viewport: string
   imageUrl: string
@@ -95,5 +98,6 @@ export const CATEGORIES: Category[] = [
 export const SEVERITY_ORDER: Severity[] = ['Critical', 'High', 'Medium', 'Low']
 
 export function priorityScore(finding: Finding): number {
+  if (typeof finding.priority === 'number') return finding.priority
   return Math.round((finding.impact * finding.confidence * finding.reach) / 125 * 100)
 }

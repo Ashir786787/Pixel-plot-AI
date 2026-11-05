@@ -1,30 +1,139 @@
 import type { AuditReport, AuditSummary } from '@/types/audit'
-import { MOCK_AUDITS, MOCK_REPORT } from './mockData'
 
-const NETWORK_DELAY = 350
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(
+  /\/$/,
+  '',
+)
 
-function delay<T>(value: T, ms = NETWORK_DELAY): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms))
+const DEFAULT_TIMEOUT_MS = 120_000
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export interface DashboardSummary {
+  totalAudits: number
+  averageScore: number
+  openFindings: number
+  criticalFindings: number
+}
+
+export interface HealthStatus {
+  status: string
+  service: string
+  version: string
+  environment: string
+  visionProvider: string
+  visionModel: string
+  visionReady: boolean
+  urlCaptureEnabled: boolean
+  urlCaptureReady: boolean
+}
+
+async function buildError(response: Response): Promise<ApiError> {
+  let detail = `Request failed with status ${response.status}.`
+  try {
+    const body = (await response.json()) as {
+      detail?: string | { msg?: string }[]
+    }
+    if (typeof body.detail === 'string') {
+      detail = body.detail
+    } else if (Array.isArray(body.detail)) {
+      const messages = body.detail
+        .map((item) => (typeof item?.msg === 'string' ? item.msg : ''))
+        .filter(Boolean)
+      if (messages.length > 0) detail = messages.join(' ')
+    }
+  } catch {
+    // Keep the generic message when the response has no JSON body.
+  }
+  return new ApiError(response.status, detail)
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    throw new ApiError(
+      0,
+      timedOut
+        ? 'The request took too long. The model may be busy; try again.'
+        : 'Could not reach the PixelPilot backend. Make sure the API is running on port 8000.',
+    )
+  }
+
+  if (!response.ok) {
+    throw await buildError(response)
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return (await response.json()) as T
+}
+
+export function resolveAssetUrl(url: string): string {
+  if (!url) return ''
+  if (/^(https?:|data:|blob:)/.test(url)) return url
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`
+}
+
+export async function getHealth(): Promise<HealthStatus> {
+  return request<HealthStatus>('/api/health', {}, 10_000)
 }
 
 export async function getAudits(): Promise<AuditSummary[]> {
-  return delay(MOCK_AUDITS)
+  return request<AuditSummary[]>('/api/audits')
 }
 
 export async function getAudit(id: string): Promise<AuditReport> {
-  return delay({ ...MOCK_REPORT, id })
+  return request<AuditReport>(`/api/audits/${encodeURIComponent(id)}`)
 }
 
-export async function getDashboardSummary() {
-  const audits = await getAudits()
-  return delay({
-    totalAudits: audits.length,
-    averageScore: 74,
-    openFindings: audits.reduce((sum, audit) => sum + audit.findingCount, 0),
-    criticalFindings: audits.reduce((sum, audit) => sum + audit.criticalCount, 0),
-  })
+export async function getDashboardSummary(): Promise<DashboardSummary> {
+  return request<DashboardSummary>('/api/audits/summary')
 }
 
-export async function deleteAudit(_id: string): Promise<void> {
-  await delay(undefined)
+export async function uploadAudit(file: File, viewport: string): Promise<AuditReport> {
+  const body = new FormData()
+  body.append('file', file)
+  body.append('viewport', viewport)
+  return request<AuditReport>(
+    '/api/audits/upload',
+    {
+      method: 'POST',
+      body,
+    },
+    150_000,
+  )
+}
+
+export async function captureAudit(url: string, viewport: string): Promise<AuditReport> {
+  return request<AuditReport>(
+    '/api/audits/url',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, viewport }),
+    },
+    180_000,
+  )
+}
+
+export async function deleteAudit(id: string): Promise<void> {
+  await request<void>(`/api/audits/${encodeURIComponent(id)}`, { method: 'DELETE' }, 15_000)
 }

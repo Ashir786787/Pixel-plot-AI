@@ -1,0 +1,265 @@
+"""SQLite persistence for audits and findings.
+
+The MVP uses the standard-library sqlite3 driver with an explicit repository
+class. Every operation opens a short-lived connection, which keeps the app
+thread-safe without an ORM. Findings are stored relationally so per-finding
+review state can be added later.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+from app.api.schemas.audit import (
+    AuditReport,
+    AuditStatus,
+    AuditSummary,
+    DashboardSummary,
+    InputType,
+)
+from app.api.schemas.finding import CategoryId, Finding, Severity
+from app.services.scoring import build_category_scores
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS audits (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    input_type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    finding_count INTEGER NOT NULL,
+    critical_count INTEGER NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    source_label TEXT NOT NULL,
+    viewport TEXT NOT NULL,
+    image_url TEXT NOT NULL,
+    image_path TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    prompt_version TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS findings (
+    id TEXT PRIMARY KEY,
+    audit_id TEXT NOT NULL REFERENCES audits(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    evidence TEXT NOT NULL,
+    impact INTEGER NOT NULL,
+    confidence INTEGER NOT NULL,
+    reach INTEGER NOT NULL,
+    recommendation TEXT NOT NULL,
+    implementation TEXT,
+    coordinates TEXT,
+    limitations TEXT,
+    priority INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_audits_created_at ON audits(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_findings_audit_id ON findings(audit_id, position);
+"""
+
+
+class Database:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        connection = sqlite3.connect(self.path, timeout=15)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def initialise(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as connection:
+            connection.executescript(SCHEMA)
+
+    def save_report(self, report: AuditReport, image_path: str) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO audits (
+                    id, name, created_at, input_type, status, score,
+                    finding_count, critical_count, summary, source_label,
+                    viewport, image_url, image_path, provider, prompt_version
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    report.id,
+                    report.name,
+                    report.created_at,
+                    report.input_type.value,
+                    report.status.value,
+                    report.score,
+                    report.finding_count,
+                    report.critical_count,
+                    report.summary,
+                    report.source_label,
+                    report.viewport,
+                    report.image_url,
+                    image_path,
+                    report.provider,
+                    report.prompt_version,
+                ),
+            )
+            connection.executemany(
+                """
+                INSERT INTO findings (
+                    id, audit_id, position, title, category, severity, evidence,
+                    impact, confidence, reach, recommendation, implementation,
+                    coordinates, limitations, priority
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        finding.id,
+                        report.id,
+                        position,
+                        finding.title,
+                        finding.category.value,
+                        finding.severity.value,
+                        finding.evidence,
+                        finding.impact,
+                        finding.confidence,
+                        finding.reach,
+                        finding.recommendation,
+                        finding.implementation,
+                        json.dumps(finding.coordinates.model_dump())
+                        if finding.coordinates
+                        else None,
+                        finding.limitations,
+                        finding.priority,
+                    )
+                    for position, finding in enumerate(report.findings)
+                ],
+            )
+
+    def list_summaries(self, limit: int = 100) -> list[AuditSummary]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, name, created_at, input_type, status, score,
+                       finding_count, critical_count
+                FROM audits
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [self._row_to_summary(row) for row in rows]
+
+    def get_report(self, audit_id: str) -> AuditReport | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM audits WHERE id = ?", (audit_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            finding_rows = connection.execute(
+                "SELECT * FROM findings WHERE audit_id = ? ORDER BY position ASC",
+                (audit_id,),
+            ).fetchall()
+
+        findings = [self._row_to_finding(row) for row in finding_rows]
+        return AuditReport(
+            id=row["id"],
+            name=row["name"],
+            created_at=row["created_at"],
+            input_type=InputType(row["input_type"]),
+            status=AuditStatus(row["status"]),
+            score=row["score"],
+            finding_count=row["finding_count"],
+            critical_count=row["critical_count"],
+            summary=row["summary"],
+            source_label=row["source_label"],
+            viewport=row["viewport"],
+            image_url=row["image_url"],
+            provider=row["provider"],
+            prompt_version=row["prompt_version"],
+            category_scores=build_category_scores(findings),
+            findings=findings,
+        )
+
+    def dashboard_summary(self) -> DashboardSummary:
+        with self.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_audits,
+                    COALESCE(ROUND(AVG(CASE WHEN status = 'completed' THEN score END)), 0)
+                        AS average_score,
+                    COALESCE(SUM(finding_count), 0) AS open_findings,
+                    COALESCE(SUM(critical_count), 0) AS critical_findings
+                FROM audits
+                """
+            ).fetchone()
+
+        return DashboardSummary(
+            total_audits=int(row["total_audits"]),
+            average_score=int(row["average_score"]),
+            open_findings=int(row["open_findings"]),
+            critical_findings=int(row["critical_findings"]),
+        )
+
+    def delete_report(self, audit_id: str) -> str | None:
+        """Delete the audit and return its stored image filename, if any."""
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT image_path FROM audits WHERE id = ?", (audit_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            connection.execute("DELETE FROM audits WHERE id = ?", (audit_id,))
+        return row["image_path"]
+
+    def count(self) -> int:
+        with self.connect() as connection:
+            row = connection.execute("SELECT COUNT(*) AS count FROM audits").fetchone()
+        return int(row["count"])
+
+    @staticmethod
+    def _row_to_summary(row: sqlite3.Row) -> AuditSummary:
+        return AuditSummary(
+            id=row["id"],
+            name=row["name"],
+            created_at=row["created_at"],
+            input_type=InputType(row["input_type"]),
+            status=AuditStatus(row["status"]),
+            score=row["score"],
+            finding_count=row["finding_count"],
+            critical_count=row["critical_count"],
+        )
+
+    @staticmethod
+    def _row_to_finding(row: sqlite3.Row) -> Finding:
+        coordinates = json.loads(row["coordinates"]) if row["coordinates"] else None
+        return Finding(
+            id=row["id"],
+            title=row["title"],
+            category=CategoryId(row["category"]),
+            severity=Severity(row["severity"]),
+            evidence=row["evidence"],
+            impact=row["impact"],
+            confidence=row["confidence"],
+            reach=row["reach"],
+            recommendation=row["recommendation"],
+            implementation=row["implementation"],
+            coordinates=coordinates,
+            limitations=row["limitations"],
+            priority=row["priority"],
+        )

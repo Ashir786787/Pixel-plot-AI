@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dropzone } from '@/components/upload/Dropzone'
 import { ImagePreview } from '@/components/upload/ImagePreview'
@@ -13,6 +13,7 @@ import {
   IconSparkles,
   IconUpload,
 } from '@/components/ui/icons'
+import { ApiError, captureAudit, uploadAudit } from '@/services/api'
 import { cn } from '@/utils/cn'
 
 type Mode = 'screenshot' | 'url'
@@ -23,38 +24,105 @@ const viewports = [
   { id: 'mobile', label: 'Mobile', size: '390 x 844' },
 ]
 
-const steps = [
+const screenshotSteps = [
   'Validating image',
-  'Sending to vision model',
+  'Uploading screenshot',
+  'Analyzing with vision model',
   'Validating structured output',
   'Scoring and prioritizing findings',
 ]
 
+const urlSteps = [
+  'Validating public URL',
+  'Rendering page in a headless browser',
+  'Capturing the interface',
+  'Analyzing with vision model',
+  'Validating and scoring findings',
+]
+
 export function NewAuditPage() {
   const navigate = useNavigate()
+  const timerRef = useRef<number | null>(null)
   const [mode, setMode] = useState<Mode>('screenshot')
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string>()
   const [viewport, setViewport] = useState('desktop')
   const [analyzing, setAnalyzing] = useState(false)
   const [step, setStep] = useState(0)
+  const [error, setError] = useState<string>()
+  const [pendingUrl, setPendingUrl] = useState('')
 
-  function startAnalysis() {
-    setAnalyzing(true)
-    setStep(0)
-    let current = 0
-    const interval = setInterval(() => {
-      current += 1
-      if (current >= steps.length) {
-        clearInterval(interval)
-        navigate('/audits/aud-1042')
-        return
-      }
-      setStep(current)
-    }, 650)
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current)
+    },
+    [],
+  )
+
+  function currentViewport() {
+    return viewports.find((option) => option.id === viewport) ?? viewports[0]
   }
 
-  const canAnalyze = mode === 'screenshot' ? Boolean(file) : true
+  async function runAudit(action: () => Promise<{ id: string }>, labels: string[]) {
+    if (analyzing) return
+
+    setError(undefined)
+    setAnalyzing(true)
+    setStep(0)
+    timerRef.current = window.setInterval(() => {
+      setStep((current) => Math.min(current + 1, labels.length - 1))
+    }, 1800)
+
+    try {
+      const report = await action()
+      setStep(labels.length)
+      navigate(`/audits/${report.id}`)
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'The audit could not be completed. Please try again.',
+      )
+      setAnalyzing(false)
+      setStep(0)
+    } finally {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+    }
+  }
+
+  function startAnalysis() {
+    if (mode !== 'screenshot' || !file || analyzing) return
+    const selected = currentViewport()
+    void runAudit(() => uploadAudit(file, selected.size), screenshotSteps)
+  }
+
+  function startCapture(url: string) {
+    if (mode !== 'url' || analyzing) return
+    setPendingUrl(url)
+    const selected = currentViewport()
+    void runAudit(() => captureAudit(url, selected.size), urlSteps)
+  }
+
+  function retry() {
+    if (mode === 'url') {
+      if (pendingUrl) startCapture(pendingUrl)
+      return
+    }
+    startAnalysis()
+  }
+
+  function selectFile(nextFile: File) {
+    setFile(nextFile)
+    setError(undefined)
+    setFileError(undefined)
+  }
+
+  const steps = mode === 'url' ? urlSteps : screenshotSteps
+  const canAnalyze = mode === 'screenshot' && Boolean(file) && !analyzing
+  const canRetry = mode === 'url' ? Boolean(pendingUrl) : Boolean(file)
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px] animate-fade-in-up">
@@ -68,14 +136,22 @@ export function NewAuditPage() {
             <div className="mb-5 inline-flex rounded-lg border border-line bg-canvas p-1">
               <TabButton
                 active={mode === 'screenshot'}
-                onClick={() => setMode('screenshot')}
+                disabled={analyzing}
+                onClick={() => {
+                  setMode('screenshot')
+                  setError(undefined)
+                }}
                 icon={<IconImage />}
               >
                 Screenshot
               </TabButton>
               <TabButton
                 active={mode === 'url'}
-                onClick={() => setMode('url')}
+                disabled={analyzing}
+                onClick={() => {
+                  setMode('url')
+                  setError(undefined)
+                }}
                 icon={<IconLink />}
               >
                 Public URL
@@ -84,12 +160,17 @@ export function NewAuditPage() {
 
             {mode === 'screenshot' ? (
               file ? (
-                <ImagePreview file={file} onRemove={() => setFile(null)} />
+                <ImagePreview
+                  file={file}
+                  onRemove={() => {
+                    if (!analyzing) setFile(null)
+                  }}
+                />
               ) : (
-                <Dropzone onSelect={setFile} error={fileError} onError={setFileError} />
+                <Dropzone onSelect={selectFile} error={fileError} onError={setFileError} />
               )
             ) : (
-              <UrlForm onSubmit={() => startAnalysis()} />
+              <UrlForm onSubmit={startCapture} submitting={analyzing} disabled={analyzing} />
             )}
           </div>
         </Card>
@@ -100,9 +181,11 @@ export function NewAuditPage() {
             {viewports.map((option) => (
               <button
                 key={option.id}
+                type="button"
                 onClick={() => setViewport(option.id)}
+                disabled={analyzing}
                 className={cn(
-                  'focus-ring rounded-lg border px-4 py-3 text-left transition-colors',
+                  'focus-ring rounded-lg border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                   viewport === option.id
                     ? 'border-brand bg-brand-50'
                     : 'border-line bg-surface hover:border-brand-500',
@@ -122,8 +205,9 @@ export function NewAuditPage() {
           <div className="space-y-4 p-5">
             <div className="flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-soft">
               <IconShield className="mt-0.5 shrink-0 text-sm text-brand" />
-              Screenshots are stored outside public folders. Generated feedback is advisory and may
-              contain false positives.
+              {mode === 'url'
+                ? 'The page is rendered in a sandboxed headless browser. Private, loopback, and reserved addresses are blocked.'
+                : 'Screenshots are stored outside public folders. Generated feedback is advisory and may contain false positives.'}
             </div>
 
             {analyzing ? (
@@ -146,6 +230,12 @@ export function NewAuditPage() {
                   </div>
                 ))}
               </div>
+            ) : mode === 'url' ? (
+              <p className="flex items-start gap-1.5 text-xs text-ink-soft">
+                <IconAlert className="mt-0.5 shrink-0 text-sm" />
+                Enter a public page address above and press Capture. Only http and https pages are
+                supported.
+              </p>
             ) : (
               <Button
                 size="lg"
@@ -158,11 +248,29 @@ export function NewAuditPage() {
               </Button>
             )}
 
-            {!canAnalyze && !analyzing ? (
+            {!canAnalyze && !analyzing && mode === 'screenshot' ? (
               <p className="flex items-center gap-1.5 text-xs text-ink-soft">
                 <IconAlert className="text-sm" />
                 Add a screenshot to continue.
               </p>
+            ) : null}
+
+            {error ? (
+              <div className="rounded-lg border border-critical/30 bg-critical-soft px-3 py-2.5 text-xs text-critical">
+                <p className="flex items-start gap-1.5 font-medium">
+                  <IconAlert className="mt-0.5 shrink-0 text-sm" />
+                  {error}
+                </p>
+                {canRetry ? (
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="focus-ring mt-2 rounded-md bg-critical px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                  >
+                    Retry audit
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </div>
         </Card>
@@ -185,21 +293,26 @@ export function NewAuditPage() {
 
 function TabButton({
   active,
+  disabled,
   onClick,
   icon,
   children,
 }: {
   active: boolean
+  disabled?: boolean
   onClick: () => void
   icon: ReactNode
   children: ReactNode
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
         'focus-ring inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
         active ? 'bg-surface text-ink shadow-sm' : 'text-ink-soft hover:text-ink',
+        disabled && 'cursor-not-allowed opacity-60',
       )}
     >
       <span className="text-base">{icon}</span>

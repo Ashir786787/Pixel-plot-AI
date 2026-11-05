@@ -1,0 +1,74 @@
+"""Application factory.
+
+Kept separate from `main.py` so tests can create isolated apps with temporary
+databases and upload directories without touching the development database.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api.routes import audits, health
+from app.core.config import Settings, settings as default_settings
+from app.db.repository import Database
+from app.services.url_capture import UrlCapturer
+from app.services.vision import VisionProvider
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(
+    *,
+    settings_override: Settings | None = None,
+    database_path: Path | None = None,
+    upload_dir: Path | None = None,
+    vision_provider: VisionProvider | None = None,
+    url_capturer: UrlCapturer | None = None,
+) -> FastAPI:
+    app_settings = settings_override or default_settings
+    app = FastAPI(
+        title=app_settings.app_name,
+        version=app_settings.version,
+        description="AI-powered UI/UX intelligence auditor API.",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    resolved_upload_dir = Path(upload_dir or app_settings.upload_dir)
+    resolved_upload_dir.mkdir(parents=True, exist_ok=True)
+
+    database = Database(Path(database_path or app_settings.database_file))
+    database.initialise()
+
+    app.state.settings = app_settings
+    app.state.database = database
+    app.state.upload_dir = resolved_upload_dir
+    app.state.vision_provider_override = vision_provider
+    app.state.url_capturer_override = url_capturer
+
+    app.mount(
+        "/api/uploads",
+        StaticFiles(directory=resolved_upload_dir),
+        name="uploads",
+    )
+    app.include_router(health.router, prefix="/api", tags=["health"])
+    app.include_router(audits.router, prefix="/api", tags=["audits"])
+
+    logger.info(
+        "PixelPilot API ready (provider=%s, model=%s, database=%s)",
+        app_settings.vision_provider,
+        app_settings.vision_model,
+        database.path,
+    )
+    return app

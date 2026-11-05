@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IconAlert, IconArrowRight, IconGrid, IconPlus, IconSparkles } from '@/components/ui/icons'
-import { getAudits, getDashboardSummary } from '@/services/api'
+import { ApiError, getAudits, getDashboardSummary } from '@/services/api'
 import type { AuditSummary } from '@/types/audit'
 
 interface Summary {
@@ -19,14 +19,32 @@ export function DashboardPage() {
   const [audits, setAudits] = useState<AuditSummary[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string>()
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    Promise.all([getAudits(), getDashboardSummary()]).then(([list, stats]) => {
-      setAudits(list)
-      setSummary(stats)
-      setLoading(false)
-    })
-  }, [])
+    let active = true
+    Promise.all([getAudits(), getDashboardSummary()])
+      .then(([list, stats]) => {
+        if (!active) return
+        setAudits(list)
+        setSummary(stats)
+      })
+      .catch((caught) => {
+        if (!active) return
+        setError(
+          caught instanceof ApiError
+            ? caught.message
+            : 'Dashboard data could not be loaded.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -61,40 +79,60 @@ export function DashboardPage() {
         <StatCard label="Critical findings" value={summary?.criticalFindings} tone="text-critical" />
       </section>
 
-      <section>
-        <Card>
-          <CardHeader
-            title="Recent audits"
-            subtitle="Your latest interface reviews"
-            action={
-              <Link
-                to="/history"
-                className="focus-ring inline-flex items-center gap-1 rounded-md text-xs font-medium text-brand hover:text-brand-600"
-              >
-                View all <IconArrowRight className="text-sm" />
-              </Link>
-            }
-          />
-          <div className="space-y-2.5 p-4">
-            {loading ? (
-              <SkeletonRows />
-            ) : audits.length === 0 ? (
-              <EmptyState
-                icon={<IconGrid />}
-                title="No audits yet"
-                description="Upload your first screenshot to generate a structured UI/UX review."
-                action={
-                  <Link to="/new">
-                    <Button icon={<IconPlus />}>Start first audit</Button>
-                  </Link>
-                }
-              />
-            ) : (
-              audits.slice(0, 4).map((audit) => <AuditRow key={audit.id} audit={audit} />)
-            )}
-          </div>
+      {error ? (
+        <Card className="p-6 text-center">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-critical-soft text-critical">
+            <IconAlert className="text-xl" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold text-ink">Could not load the dashboard</h2>
+          <p className="mt-2 text-sm text-ink-soft">{error}</p>
+          <Button
+            className="mt-5"
+            onClick={() => {
+              setLoading(true)
+              setError(undefined)
+              setReloadKey((value) => value + 1)
+            }}
+          >
+            Try again
+          </Button>
         </Card>
-      </section>
+      ) : (
+        <section>
+          <Card>
+            <CardHeader
+              title="Recent audits"
+              subtitle="Your latest interface reviews"
+              action={
+                <Link
+                  to="/history"
+                  className="focus-ring inline-flex items-center gap-1 rounded-md text-xs font-medium text-brand hover:text-brand-600"
+                >
+                  View all <IconArrowRight className="text-sm" />
+                </Link>
+              }
+            />
+            <div className="space-y-2.5 p-4">
+              {loading ? (
+                <SkeletonRows />
+              ) : audits.length === 0 ? (
+                <EmptyState
+                  icon={<IconGrid />}
+                  title="No audits yet"
+                  description="Upload your first screenshot to generate a structured UI/UX review."
+                  action={
+                    <Link to="/new">
+                      <Button icon={<IconPlus />}>Start first audit</Button>
+                    </Link>
+                  }
+                />
+              ) : (
+                audits.slice(0, 4).map((audit) => <AuditRow key={audit.id} audit={audit} />)
+              )}
+            </div>
+          </Card>
+        </section>
+      )}
     </div>
   )
 }

@@ -1,24 +1,70 @@
+import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
-import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { IconCode, IconShield, IconSparkles } from '@/components/ui/icons'
-
-const providerRows = [
-  { label: 'Vision provider', value: 'Groq vision API (candidate)' },
-  { label: 'Fallback', value: 'Google Gemini' },
-  { label: 'Output validation', value: 'Pydantic structured schema' },
-  { label: 'Prompt version', value: 'audit-prompt-v1' },
-]
+import { Card, CardHeader } from '@/components/ui/Card'
+import { IconAlert, IconCode, IconShield, IconSparkles } from '@/components/ui/icons'
+import { ApiError, getHealth, type HealthStatus } from '@/services/api'
 
 const stack = [
   'React 19 + Vite + TypeScript',
   'Tailwind CSS design tokens',
   'FastAPI + Pydantic backend',
   'SQLite persistence (MVP)',
-  'Playwright capture (Phase 2)',
+  'Playwright guarded URL capture',
 ]
 
 export function SettingsPage() {
+  const [health, setHealth] = useState<HealthStatus | null>(null)
+  const [error, setError] = useState<string>()
+  const [loading, setLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    getHealth()
+      .then((value) => {
+        if (active) setHealth(value)
+      })
+      .catch((caught) => {
+        if (!active) return
+        setError(
+          caught instanceof ApiError ? caught.message : 'Provider status could not be checked.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
+
+  const providerLabel = health
+    ? health.visionProvider === 'mock'
+      ? 'Mock vision (offline)'
+      : health.visionProvider === 'groq'
+        ? 'Groq vision API'
+        : health.visionProvider
+    : '—'
+
+  const providerRows = [
+    { label: 'Vision provider', value: loading ? 'Checking…' : providerLabel },
+    { label: 'Model', value: health?.visionModel ?? '—' },
+    { label: 'Fallback', value: 'Google Gemini (adapter pending)' },
+    { label: 'Output validation', value: 'Pydantic structured schema' },
+    { label: 'Prompt version', value: 'audit-prompt-v1' },
+    {
+      label: 'URL capture',
+      value: health
+        ? health.urlCaptureEnabled
+          ? health.urlCaptureReady
+            ? 'Enabled (Playwright)'
+            : 'Dependency missing'
+          : 'Disabled'
+        : '—',
+    },
+  ]
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <div className="grid gap-6 lg:grid-cols-2">
@@ -32,20 +78,48 @@ export function SettingsPage() {
             {providerRows.map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-4 px-5 py-3">
                 <span className="text-sm text-ink-soft">{row.label}</span>
-                <span className="text-sm font-medium text-ink">{row.value}</span>
+                <span className="max-w-[60%] truncate text-right text-sm font-medium text-ink">
+                  {row.value}
+                </span>
               </div>
             ))}
             <div className="flex items-center justify-between gap-4 px-5 py-3">
               <span className="text-sm text-ink-soft">Status</span>
-              <Badge className="bg-low-soft text-low" dot="bg-low">
-                Connected
-              </Badge>
+              {error ? (
+                <Badge className="bg-critical-soft text-critical" dot="bg-critical">
+                  Unavailable
+                </Badge>
+              ) : health?.visionReady ? (
+                <Badge className="bg-low-soft text-low" dot="bg-low">
+                  Connected
+                </Badge>
+              ) : (
+                <Badge className="bg-medium-soft text-medium" dot="bg-medium">
+                  API key needed
+                </Badge>
+              )}
             </div>
           </div>
           <div className="border-t border-line-soft p-5">
-            <Button variant="secondary" size="sm" icon={<IconCode />}>
-              Test provider connection
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<IconCode />}
+              onClick={() => {
+                setLoading(true)
+                setError(undefined)
+                setReloadKey((value) => value + 1)
+              }}
+              disabled={loading}
+            >
+              {loading ? 'Checking connection…' : 'Test provider connection'}
             </Button>
+            {error ? (
+              <p className="mt-3 flex items-start gap-1.5 text-xs text-critical">
+                <IconAlert className="mt-0.5 shrink-0 text-sm" />
+                {error}
+              </p>
+            ) : null}
           </div>
         </Card>
 

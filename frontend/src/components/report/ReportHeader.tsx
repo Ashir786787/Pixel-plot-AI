@@ -45,6 +45,15 @@ export function ReportHeader({ report }: { report: AuditReport }) {
         ))}
       </dl>
 
+      {report.summary ? (
+        <div className="mt-4 rounded-lg border border-line bg-canvas px-3 py-2.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+            AI summary
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">{report.summary}</p>
+        </div>
+      ) : null}
+
       <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-600">
         <IconSparkles />
         Findings are AI-assisted observations. Verify interactive and accessibility behavior in the

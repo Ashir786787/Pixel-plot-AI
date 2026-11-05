@@ -4,8 +4,8 @@ import { AuditRow } from '@/components/audit/AuditRow'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { IconClock, IconGrid, IconPlus, IconSearch } from '@/components/ui/icons'
-import { getAudits } from '@/services/api'
+import { IconAlert, IconClock, IconGrid, IconPlus, IconSearch } from '@/components/ui/icons'
+import { ApiError, getAudits } from '@/services/api'
 import type { AuditStatus, AuditSummary } from '@/types/audit'
 import { cn } from '@/utils/cn'
 
@@ -23,13 +23,29 @@ export function HistoryPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string>()
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    getAudits().then((list) => {
-      setAudits(list)
-      setLoading(false)
-    })
-  }, [])
+    let active = true
+    getAudits()
+      .then((list) => {
+        if (!active) return
+        setAudits(list)
+      })
+      .catch((caught) => {
+        if (!active) return
+        setError(
+          caught instanceof ApiError ? caught.message : 'Audit history could not be loaded.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
 
   const filtered = useMemo(
     () =>
@@ -78,6 +94,24 @@ export function HistoryPage() {
             <div key={i} className="h-16 animate-pulse rounded-xl border border-line bg-surface" />
           ))}
         </div>
+      ) : error ? (
+        <Card className="p-6 text-center">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-critical-soft text-critical">
+            <IconAlert className="text-xl" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold text-ink">Could not load history</h2>
+          <p className="mt-2 text-sm text-ink-soft">{error}</p>
+          <Button
+            className="mt-5"
+            onClick={() => {
+              setLoading(true)
+              setError(undefined)
+              setReloadKey((value) => value + 1)
+            }}
+          >
+            Try again
+          </Button>
+        </Card>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<IconClock />}
@@ -109,7 +143,7 @@ function EmptyHint() {
   return (
     <div className="flex items-center gap-2 rounded-xl border border-dashed border-line px-4 py-3 text-xs text-ink-soft">
       <IconGrid className="text-base text-ink-faint" />
-      Audit history persists locally during the MVP; PostgreSQL migration is planned only if needed.
+      Audit history persists in the local SQLite database; PostgreSQL migration is planned only if needed.
     </div>
   )
 }
