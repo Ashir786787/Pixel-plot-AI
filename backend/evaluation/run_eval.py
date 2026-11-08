@@ -338,7 +338,7 @@ def render_markdown(run: dict[str, Any], manifest: dict[str, Any]) -> str:
             "contains at least one label keyword in its title, evidence, recommendation, or",
             "implementation hint. Extra findings are reported as unmatched but are not",
             "automatically wrong: the model may notice real defects the labels did not list.",
-            "Metrics therefore describe agreement with this small synthetic fixture, not",
+            "Metrics therefore describe agreement with this reviewed case set, not",
             "objective UX accuracy or performance on production screenshots.",
             "",
         ]

@@ -1,0 +1,350 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-08T15:38:18Z",
+  "provider": "Groq vision",
+  "providerId": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "maxCompletionTokens": 2048,
+  "promptVersion": "audit-prompt-v1",
+  "manifest": "manifest.json",
+  "manifestVersion": "1.0.0",
+  "reviewedAt": "2026-11-08",
+  "aggregate": {
+    "cases": 5,
+    "expectedIssues": 13,
+    "matchedIssues": 6,
+    "issueRecall": 0.462,
+    "categoryRecall": 0.633,
+    "severityAgreement": 0.5,
+    "meanFindings": 3.0,
+    "meanLatencySeconds": 3.068,
+    "maxLatencySeconds": 4.03,
+    "meanWallSeconds": 73.146,
+    "maxWallSeconds": 212.41,
+    "unmatchedFindings": 9,
+    "failedCases": 1,
+    "schemaValidity": 1.0
+  },
+  "cases": [
+    {
+      "caseId": "real-hacker-news",
+      "name": "Hacker News front page",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 3,
+      "unmatchedFindings": 1,
+      "latencySeconds": 2.901,
+      "matches": [
+        {
+          "label": "Story titles and metadata use very small text",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Severe horizontal truncation of list items",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        },
+        {
+          "label": "Secondary links and metadata have low contrast",
+          "matched": true,
+          "findingId": "fnd-eval-01",
+          "findingTitle": "Low contrast for metadata text",
+          "expectedCategory": "accessibility",
+          "actualCategory": "accessibility",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 2.902,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Severe horizontal truncation of list items",
+          "category": "typography-readability",
+          "severity": "High",
+          "priority": 100
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Low contrast for metadata text",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Inconsistent vertical spacing between list items",
+          "category": "spacing-alignment",
+          "severity": "Low",
+          "priority": 24
+        }
+      ]
+    },
+    {
+      "caseId": "real-python-org",
+      "name": "Python.org homepage",
+      "expectedIssues": 3,
+      "matchedIssues": 2,
+      "issueRecall": 0.6666666666666666,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 5,
+      "unmatchedFindings": 3,
+      "latencySeconds": 4.034,
+      "matches": [
+        {
+          "label": "Several calls to action compete in the header and hero",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Top navigation bar visual clutter",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Navigation exposes too many links with overlapping labels",
+          "matched": false,
+          "expectedCategory": "usability-conversion",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Search and navigation text has low contrast",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Low contrast on 'Socialize' button",
+          "expectedCategory": "accessibility",
+          "actualCategory": "accessibility",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Medium",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 2,
+      "wallSeconds": 74.595,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Top navigation bar visual clutter",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 60
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Ambiguous primary call to action",
+          "category": "usability-conversion",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Inconsistent button styling",
+          "category": "consistency",
+          "severity": "Low",
+          "priority": 32
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Security notice visual weight",
+          "category": "visual-hierarchy",
+          "severity": "Low",
+          "priority": 26
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Low contrast on 'Socialize' button",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 19
+        }
+      ]
+    },
+    {
+      "caseId": "real-mdn-home",
+      "name": "MDN Web Docs homepage",
+      "expectedIssues": 2,
+      "matchedIssues": 1,
+      "issueRecall": 0.5,
+      "categoryRecall": 0.5,
+      "severityAgreement": 1.0,
+      "findingCount": 4,
+      "unmatchedFindings": 3,
+      "latencySeconds": 3.108,
+      "matches": [
+        {
+          "label": "Featured article summaries use small, tightly spaced text",
+          "matched": false,
+          "expectedCategory": "typography-readability",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Featured article cards are visually uniform and hard to scan",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Prominent third-party ad disrupts visual hierarchy",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Medium",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 3.108,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Prominent third-party ad disrupts visual hierarchy",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 60
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Low contrast for secondary navigation text",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Featured articles cards lack clear visual affordance",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 26
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Inconsistent button styles",
+          "category": "consistency",
+          "severity": "Low",
+          "priority": 24
+        }
+      ]
+    },
+    {
+      "caseId": "real-wikipedia-article",
+      "name": "Wikipedia article (desktop)",
+      "expectedIssues": 3,
+      "matchedIssues": 0,
+      "issueRecall": 0.0,
+      "categoryRecall": 0.0,
+      "severityAgreement": null,
+      "findingCount": 0,
+      "unmatchedFindings": 0,
+      "latencySeconds": null,
+      "matches": [
+        {
+          "label": "Article line length is too wide for comfortable reading",
+          "matched": false,
+          "expectedCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Dense navigation and controls crowd the article",
+          "matched": false,
+          "expectedCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Small icon and utility links miss target-size guidance",
+          "matched": false,
+          "expectedCategory": "accessibility",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 0,
+      "wallSeconds": 212.412,
+      "droppedFindings": 0,
+      "schemaValid": false,
+      "findings": [],
+      "error": "The Groq rate limit was reached. Wait a moment and retry."
+    },
+    {
+      "caseId": "real-wikipedia-mobile",
+      "name": "Wikipedia article (mobile)",
+      "expectedIssues": 3,
+      "matchedIssues": 1,
+      "issueRecall": 0.3333333333333333,
+      "categoryRecall": 0.6666666666666666,
+      "severityAgreement": 0.0,
+      "findingCount": 3,
+      "unmatchedFindings": 2,
+      "latencySeconds": 2.231,
+      "matches": [
+        {
+          "label": "The page overflows horizontally on a phone viewport",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Crowded top navigation bar",
+          "expectedCategory": "spacing-alignment",
+          "actualCategory": "spacing-alignment",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Many mobile controls are smaller than the minimum touch target",
+          "matched": false,
+          "expectedCategory": "accessibility",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Mobile navigation exposes too many links",
+          "matched": false,
+          "expectedCategory": "usability-conversion",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 2,
+      "wallSeconds": 72.714,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Crowded top navigation bar",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 60
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Ambiguous language selector icon",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 26
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Inconsistent icon alignment",
+          "category": "consistency",
+          "severity": "Low",
+          "priority": 12
+        }
+      ]
+    }
+  ]
+}

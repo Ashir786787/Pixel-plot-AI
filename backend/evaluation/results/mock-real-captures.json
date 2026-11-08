@@ -1,0 +1,956 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-08T15:30:23Z",
+  "provider": "Mock vision (offline)",
+  "providerId": "mock",
+  "model": "deterministic-mock-v1",
+  "maxCompletionTokens": 4096,
+  "promptVersion": "audit-prompt-v1",
+  "manifest": "manifest.json",
+  "manifestVersion": "1.0.0",
+  "reviewedAt": "2026-11-08",
+  "aggregate": {
+    "cases": 11,
+    "expectedIssues": 24,
+    "matchedIssues": 19,
+    "issueRecall": 0.792,
+    "categoryRecall": 1.0,
+    "severityAgreement": 0.263,
+    "meanFindings": 6.0,
+    "meanLatencySeconds": 0.0,
+    "maxLatencySeconds": 0.01,
+    "meanWallSeconds": 0.001,
+    "maxWallSeconds": 0.01,
+    "unmatchedFindings": 47,
+    "failedCases": 0,
+    "schemaValidity": 1.0
+  },
+  "cases": [
+    {
+      "caseId": "real-hacker-news",
+      "name": "Hacker News front page",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.005,
+      "matches": [
+        {
+          "label": "Story titles and metadata use very small text",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Body text may be difficult to scan at this line length",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Secondary links and metadata have low contrast",
+          "matched": true,
+          "findingId": "fnd-eval-04",
+          "findingTitle": "Muted helper text shows a likely contrast concern",
+          "expectedCategory": "accessibility",
+          "actualCategory": "accessibility",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.006,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-python-org",
+      "name": "Python.org homepage",
+      "expectedIssues": 3,
+      "matchedIssues": 3,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.3333333333333333,
+      "findingCount": 6,
+      "unmatchedFindings": 3,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Several calls to action compete in the header and hero",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        },
+        {
+          "label": "Navigation exposes too many links with overlapping labels",
+          "matched": true,
+          "findingId": "fnd-eval-05",
+          "findingTitle": "Navigation options are not visually grouped by purpose",
+          "expectedCategory": "usability-conversion",
+          "actualCategory": "usability-conversion",
+          "expectedSeverity": "High",
+          "actualSeverity": "Low",
+          "severityMatch": false
+        },
+        {
+          "label": "Search and navigation text has low contrast",
+          "matched": true,
+          "findingId": "fnd-eval-04",
+          "findingTitle": "Muted helper text shows a likely contrast concern",
+          "expectedCategory": "accessibility",
+          "actualCategory": "accessibility",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-mdn-home",
+      "name": "MDN Web Docs homepage",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Featured article summaries use small, tightly spaced text",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Body text may be difficult to scan at this line length",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Medium",
+          "severityMatch": true
+        },
+        {
+          "label": "Featured article cards are visually uniform and hard to scan",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-wikipedia-main",
+      "name": "Wikipedia portal",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "The language and project link grid competes with search",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        },
+        {
+          "label": "The project list mixes many unrelated destinations",
+          "matched": true,
+          "findingId": "fnd-eval-05",
+          "findingTitle": "Navigation options are not visually grouped by purpose",
+          "expectedCategory": "usability-conversion",
+          "actualCategory": "usability-conversion",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Low",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-wikipedia-article",
+      "name": "Wikipedia article (desktop)",
+      "expectedIssues": 3,
+      "matchedIssues": 2,
+      "issueRecall": 0.6666666666666666,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.0,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Article line length is too wide for comfortable reading",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Body text may be difficult to scan at this line length",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Dense navigation and controls crowd the article",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Small icon and utility links miss target-size guidance",
+          "matched": false,
+          "expectedCategory": "accessibility",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-wikipedia-mobile",
+      "name": "Wikipedia article (mobile)",
+      "expectedIssues": 3,
+      "matchedIssues": 1,
+      "issueRecall": 0.3333333333333333,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.0,
+      "findingCount": 6,
+      "unmatchedFindings": 5,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "The page overflows horizontally on a phone viewport",
+          "matched": false,
+          "expectedCategory": "spacing-alignment",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Many mobile controls are smaller than the minimum touch target",
+          "matched": false,
+          "expectedCategory": "accessibility",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Mobile navigation exposes too many links",
+          "matched": true,
+          "findingId": "fnd-eval-05",
+          "findingTitle": "Navigation options are not visually grouped by purpose",
+          "expectedCategory": "usability-conversion",
+          "actualCategory": "usability-conversion",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Low",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-github-home",
+      "name": "GitHub homepage",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.0,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Button treatments vary across comparable actions",
+          "matched": true,
+          "findingId": "fnd-eval-03",
+          "findingTitle": "Repeated components use different visual treatments",
+          "expectedCategory": "consistency",
+          "actualCategory": "consistency",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Several sign-in and sign-up actions compete",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-stackoverflow-questions",
+      "name": "Stack Overflow question list",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Question metadata and tags use very small text",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Body text may be difficult to scan at this line length",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "The dense question list lacks scanning hierarchy",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-bbc-news",
+      "name": "BBC News homepage",
+      "expectedIssues": 2,
+      "matchedIssues": 1,
+      "issueRecall": 0.5,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.0,
+      "findingCount": 6,
+      "unmatchedFindings": 5,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Many stories receive equal visual prominence",
+          "matched": false,
+          "expectedCategory": "visual-hierarchy",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Section and navigation links compete with the headlines",
+          "matched": true,
+          "findingId": "fnd-eval-05",
+          "findingTitle": "Navigation options are not visually grouped by purpose",
+          "expectedCategory": "usability-conversion",
+          "actualCategory": "usability-conversion",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Low",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-govuk-home",
+      "name": "GOV.UK homepage",
+      "expectedIssues": 1,
+      "matchedIssues": 0,
+      "issueRecall": 0.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": null,
+      "findingCount": 6,
+      "unmatchedFindings": 6,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "The long service list has weak grouping",
+          "matched": false,
+          "expectedCategory": "visual-hierarchy",
+          "expectedSeverity": "Low",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "real-w3org-home",
+      "name": "W3C homepage",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.0,
+      "findingCount": 6,
+      "unmatchedFindings": 4,
+      "latencySeconds": 0.0,
+      "matches": [
+        {
+          "label": "Body text spans a very wide column",
+          "matched": true,
+          "findingId": "fnd-eval-02",
+          "findingTitle": "Body text may be difficult to scan at this line length",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "News and event links lack a clear reading order",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Primary call-to-action competes with secondary actions",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "High",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 1,
+      "wallSeconds": 0.0,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Primary call-to-action competes with secondary actions",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Muted helper text shows a likely contrast concern",
+          "category": "accessibility",
+          "severity": "High",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Repeated components use different visual treatments",
+          "category": "consistency",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Spacing rhythm is inconsistent between grouped elements",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Body text may be difficult to scan at this line length",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 22
+        },
+        {
+          "id": "fnd-eval-05",
+          "title": "Navigation options are not visually grouped by purpose",
+          "category": "usability-conversion",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    }
+  ]
+}

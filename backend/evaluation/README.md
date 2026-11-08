@@ -1,9 +1,17 @@
 # PixelPilot AI evaluation harness
 
-This folder holds a small, reproducible evaluation set for the vision audit
-pipeline. It is deliberately honest about its size: five synthetic screenshots
-with defects that were drawn into the images by `generate_cases.py`, not a
-production benchmark or a claim of real-world UX accuracy.
+This folder holds two evaluation sets for the vision audit pipeline. It is
+deliberately honest about their size and provenance.
+
+- **Synthetic baseline:** five screenshots with defects drawn into the images by
+  `generate_cases.py`. Fully deterministic and used for the recorded runs.
+- **Real-page snapshots:** eleven public pages captured on 2026-11-08, with
+  labels written from DOM measurements and axe-core before the model ran. See
+  `cases/real/README.md`.
+
+Together the sets contain 16 cases. That is still below the plan's 15-30
+real-product target, and the real set has one reviewer and no precision or
+actionability ratings.
 
 ## What is measured
 
@@ -41,6 +49,29 @@ intentional because the product relies on the category labels for scoring.
 Labels live in `cases/manifest.json`. They were written from the generator
 source before running the live model, and each label includes the category,
 severity, and keywords used by the matcher.
+
+### The real-page set
+
+`cases/real/manifest.json` adds eleven real public pages captured on
+2026-11-08: Hacker News, Python.org, MDN, the Wikipedia portal, a Wikipedia
+article at desktop and mobile widths, GitHub, Stack Overflow, BBC News, GOV.UK,
+and W3C. Labels were written from DOM measurements and axe-core results before
+any model run. Only visually observable issues are labelled, so DOM-only
+failures such as missing `alt` text are excluded.
+
+The two manifests are kept separate: the synthetic set has a deterministic
+baseline, while real pages are dated snapshots that change over time. Run the
+real set explicitly:
+
+```powershell
+.\.venv\Scripts\python.exe evaluation\run_eval.py `
+  --provider mock `
+  --manifest evaluation\cases\real\manifest.json `
+  --name mock-real-captures
+```
+
+See `cases/real/README.md` for the case list, evidence, refresh process, and
+limitations.
 
 ## Running it
 
@@ -89,16 +120,40 @@ See `results/mock-deterministic-mock-v1.md`.
 
 ### Groq `qwen/qwen3.8-27b`
 
-- 4/5 cases completed in the recorded run; one case hit the free-tier rate
-  limit after all retries and is recorded as an error rather than hidden.
-- Issue recall 5/9 (55.6%), category recall 60%, severity agreement 40% among
+- 5/5 cases completed in the recorded run.
+- Issue recall 4/9 (44.4%), category recall 70%, severity agreement 50% among
   matched issues.
-- Schema validity 100% among completed outputs. One earlier live run produced a
-  finding with a missing category; the validator now drops only that finding and
-  records the repair instead of failing the whole audit.
+- Schema validity 100% among completed outputs. Mean model latency was 4.77 s;
+  mean wall time per case was 177 s because the free-tier quota waits dominate.
+- One earlier live run hit the free-tier rate limit after all retries. That run
+  is not the committed result; it is why the harness exposes retry and delay
+  flags. Another earlier run produced a finding with a missing category; the
+  validator now drops only that finding and records the repair instead of
+  failing the whole audit.
 
-See `results/groq-qwen-qwen3.8-27b.md` for per-case matches, model findings, and
-the exact error.
+See `results/groq-qwen-qwen3.8-27b.md` for per-case matches and model findings.
+
+### Groq real-page subset (recorded 2026-11-08)
+
+Five of the eleven real cases were run live with the same model and prompt:
+Hacker News, Python.org, MDN, the desktop Wikipedia article, and the mobile
+Wikipedia article.
+
+- 4/5 cases completed. The desktop Wikipedia case exhausted its three
+  rate-limit retries and is recorded as a failure, not a completed audit.
+- Issue recall 6/13 (46.2%) across the attempted subset, counting the failed
+  case's three reference issues as misses. Among the four completed cases the
+  figure is 6/10 (60%).
+- Category recall 63.3% across the subset, or 8/10 expected categories (80%)
+  among completed cases. Severity agreement was 50% among matched issues and
+  schema validity 100% among completed outputs.
+- 9 unmatched findings, 3.0 findings per completed case, mean model latency
+  3.07 s, and mean wall time 73.1 s (max 212 s, dominated by quota waits).
+
+See `results/groq-real-captures-subset.md`. The subset was chosen to fit the free
+tier, not as a held-out split. Keyword matching can still credit a related but
+different observation, so treat recall as agreement with these labels rather
+than strict correctness.
 
 The Groq free tier used for this project advertises 7,000 input tokens per
 minute. A 1280x800 screenshot plus the audit prompt is roughly 2,000-3,000
@@ -109,16 +164,17 @@ not a model-speed benchmark.
 
 ## Limitations
 
-- Five synthetic images are a fixture, not a representative sample of real
-  products or mobile layouts.
-- One reviewer wrote the labels; there is no inter-rater agreement estimate.
+- Sixteen cases (five synthetic plus eleven real snapshots) are still a small,
+  non-representative sample of real products and layouts.
+- One reviewer wrote every label; there is no inter-rater agreement estimate.
+  The real-page labels are also limited to what a screenshot can show.
 - Keyword-category matching is reproducible but narrower than semantic review.
 - Screenshots cannot demonstrate keyboard, focus, hover, responsive, or screen
   reader behaviour. URL capture adds axe-core results separately.
 - Precision and actionability require human judgement and are not derived from
   this harness.
-- The free provider tier's rate limits make a single clean five-case live run
-  dependent on timing.
+- The free provider tier's rate limits make a single clean live run dependent
+  on timing.
 
 ## Adding real screenshots
 

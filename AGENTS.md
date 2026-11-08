@@ -18,7 +18,7 @@ in SQLite, and returns a report to the React frontend.
 ## Commands
 
 ```powershell
-# Backend tests (129 currently, including one real Chromium capture)
+# Backend tests (130 currently, including one real Chromium capture)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
@@ -35,6 +35,13 @@ cd frontend
 npm run lint
 npm run build
 npm run dev
+
+# Evaluation (offline baseline; real pages use a separate manifest)
+cd backend
+.\.venv\Scripts\python.exe evaluation\run_eval.py --provider mock
+.\.venv\Scripts\python.exe evaluation\run_eval.py `
+  --provider mock --manifest evaluation\cases\real\manifest.json `
+  --name mock-real-captures
 ```
 
 Always run both the backend tests and the frontend build/lint after changes.
@@ -67,7 +74,7 @@ backend/app/
     assistant.py         redesign specs and per-finding code suggestions
     report_export.py     ReportLab PDF rendering
     vendor/axe.min.js    vendored axe-core 4.10.2 bundle + license
-  evaluation/            fixture generator, metrics, harness, recorded runs
+  evaluation/            fixture generator, manifests, metrics, harness, recorded runs
 ```
 
 ## Important conventions
@@ -161,17 +168,19 @@ reported as 503 by the export route.
 Completed: screenshot upload and guarded public-URL capture -> vision ->
 validated findings -> scoring -> SQLite history -> report UI, plus browser-derived
 axe-core checks, on-demand redesign specs, per-finding CSS/React suggestions,
-PDF export, Groq and Gemini adapters, and a small evaluation harness with
-recorded results. SSRF protections cover the initial URL, redirects, and every
-browser request; the test suite includes a real Chromium capture.
+PDF export, Groq and Gemini adapters, and a 16-case evaluation harness with
+recorded results, including a recorded five-case live real-page subset. SSRF
+protections cover the initial URL, redirects, and every browser request; the
+test suite includes a real Chromium capture.
 
 Still open:
 
-1. A larger, human-reviewed evaluation set (the committed fixture is five
-   synthetic screenshots) with precision and actionability ratings.
+1. Multi-reviewer labels, precision, actionability, and a held-out split for the
+   real-page evaluation set (currently 16 cases: five synthetic plus eleven
+   single-reviewer real snapshots).
 2. Frontend automated tests; authentication, multi-user ownership, and
    deployment hardening; token-cost tracking.
-3. Presentation deck, demo script, and final report under `docs/`.
+3. Render the presentation deck from `docs/presentation-outline.md`.
 
 Keep the same vertical-slice approach when adding these: schema -> service ->
 tested route -> frontend state -> documentation.

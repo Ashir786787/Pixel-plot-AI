@@ -22,8 +22,8 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 | Accessibility checks | axe-core 4.10.2 (vendored) on URL captures, stored as a bounded summary |
 | Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
 | PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
-| Evaluation | Five-case reviewed synthetic fixture, metric harness, recorded results |
-| Tests | 129 backend tests passing; frontend build and lint clean |
+| Evaluation | 16 reviewed cases: five synthetic fixtures plus eleven dated real-page snapshots, metric harness, recorded results |
+| Tests | 130 backend tests passing; frontend build and lint clean |
 
 ### What works end to end
 
@@ -70,7 +70,9 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 ### Not built yet / future work
 
 - Real-product evaluation set with multiple human reviewers, precision, and
-  actionability ratings. The committed fixture is synthetic and small.
+  actionability ratings. The committed set now has 16 cases (five synthetic plus
+  eleven real-page snapshots), but the real captures have one reviewer and no
+  held-out split.
 - Frontend automated tests and a clean-setup CI workflow.
 - Authentication, multi-user ownership, deployment hardening, and a managed
   database. The current persistence layer is single-user SQLite by design.
@@ -129,6 +131,17 @@ npm run lint
 npm run build
 ```
 
+### Documentation
+
+- [`docs/project-plan.md`](docs/project-plan.md) - scope, milestones, decisions, and delivery status.
+- [`docs/architecture.md`](docs/architecture.md) - components, request flows, data model, security, and error mapping.
+- [`docs/api-contract.md`](docs/api-contract.md) - every endpoint, camelCase schemas, enums, and curl examples.
+- [`docs/test-plan.md`](docs/test-plan.md) - 130-test breakdown, manual checklist, and known gaps.
+- [`docs/project-report.md`](docs/project-report.md) - final written report with evaluation results and limitations.
+- [`docs/presentation-outline.md`](docs/presentation-outline.md) - slide plan, demo script, and backup plan.
+- [`sample-data/README.md`](sample-data/README.md) - dataset structure and the real-screenshot labelling workflow.
+- [`backend/evaluation/README.md`](backend/evaluation/README.md) - metrics, matching rule, and recorded runs.
+
 Key API endpoints: `GET /api/health`, `POST /api/audits/upload`,
 `POST /api/audits/url`, `GET /api/audits`, `GET /api/audits/summary`,
 `GET /api/audits/{id}`, `DELETE /api/audits/{id}`,
@@ -172,16 +185,27 @@ cd backend
 .\.venv\Scripts\python.exe evaluation\generate_cases.py
 .\.venv\Scripts\python.exe evaluation\run_eval.py --provider mock
 
+# Real-page snapshots live in a separate manifest
+.\.venv\Scripts\python.exe evaluation\run_eval.py `
+  --provider mock --manifest evaluation\cases\real\manifest.json `
+  --name mock-real-captures
+
 # Live run; the Groq free tier needs spacing between image requests
 .\.venv\Scripts\python.exe evaluation\run_eval.py `
   --provider groq --min-retry-wait 70 --max-retry-wait 90 `
   --transient-retries 2 --delay 20 --max-completion-tokens 2048
 ```
 
-The five-case set, matching rule, recorded results, and limitations are
-documented in `backend/evaluation/README.md`. The fixture is a regression check,
-not a claim of objective UX accuracy. The plan's original 15-30 real screenshot
-target remains future work.
+The repository now has 16 evaluation cases: five deterministic synthetic
+screenshots and eleven real public pages captured on 2026-11-08. The real-page
+labels were written from DOM measurements and axe-core before the model ran;
+they are single-reviewer labels, not a production benchmark. Recorded live runs
+cover the five synthetic cases and a five-case real subset; the latter completed
+4/5 cases, cited one free-tier rate-limit failure, and recalled 6/13 labelled
+issues. The matching rule, recorded results, and limitations are documented in
+`backend/evaluation/README.md`; the real set has its own
+`backend/evaluation/cases/real/README.md`. Metrics describe agreement with these
+fixtures, not objective UX accuracy.
 
 
 ---

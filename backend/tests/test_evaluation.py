@@ -261,6 +261,29 @@ def test_generate_cases_is_deterministic(tmp_path, monkeypatch) -> None:
         assert (tmp_path / name).stat().st_size > 1000
 
 
+def test_real_capture_manifest_is_complete() -> None:
+    real_manifest_path = DEFAULT_MANIFEST.parent / "real" / "manifest.json"
+    manifest = load_manifest(real_manifest_path)
+
+    assert len(manifest["cases"]) == 11
+    case_ids = {case["id"] for case in manifest["cases"]}
+    assert len(case_ids) == 11
+    assert {
+        "real-hacker-news",
+        "real-python-org",
+        "real-wikipedia-mobile",
+        "real-govuk-home",
+    } <= case_ids
+    for case in manifest["cases"]:
+        assert (real_manifest_path.parent / case["image"]).is_file()
+        assert case["viewport"]
+        assert case["source"].startswith("https://")
+        for issue in case["expected"]:
+            assert CategoryId(issue["category"])
+            assert Severity(issue["severity"])
+            assert issue["keywords"]
+
+
 def test_tuning_a_provider_does_not_mutate_defaults() -> None:
     base = Settings(vision_provider="mock")
     tuned = replace(base, max_completion_tokens=2048)

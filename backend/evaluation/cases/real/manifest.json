@@ -1,0 +1,281 @@
+{
+  "version": "1.0.0",
+  "reviewedAt": "2026-11-08",
+  "reviewer": "PixelPilot AI project author (labels written from DOM measurements and axe-core results before any model run)",
+  "description": "Eleven real public web pages captured on 2026-11-08 at 1440x900 (one at 390x844). Labels describe visually observable issues that were confirmed by DOM measurement or axe-core before the vision model ran. They are single-reviewer labels, not a production benchmark.",
+  "capturedAt": "2026-11-08",
+  "limitations": [
+    "Live pages change; the committed screenshots are a dated snapshot, not a reproducible build.",
+    "One reviewer wrote the labels from DOM measurements and axe-core; there is no inter-rater agreement.",
+    "Only visually observable issues are labelled. DOM-only problems such as missing alt text or frame titles are excluded because a vision model cannot see them.",
+    "Labels cover desktop layouts except wikipedia-mobile, which is a 390x844 capture.",
+    "Screenshots cannot demonstrate keyboard, focus, hover, responsive, or screen-reader behaviour."
+  ],
+  "cases": [
+    {
+      "id": "real-hacker-news",
+      "name": "Hacker News front page",
+      "image": "hacker-news.png",
+      "viewport": "1440 x 900",
+      "source": "https://news.ycombinator.com/",
+      "intent": "Dense link list with very small metadata and low-contrast secondary text.",
+      "evidence": "339 visible text nodes under 12px and 240 under 10px; axe-core color-contrast violation on 242 nodes.",
+      "expected": [
+        {
+          "label": "Story titles and metadata use very small text",
+          "category": "typography-readability",
+          "severity": "High",
+          "keywords": ["small", "text", "font", "tiny", "metadata", "readab", "size"]
+        },
+        {
+          "label": "Secondary links and metadata have low contrast",
+          "category": "accessibility",
+          "severity": "High",
+          "keywords": ["contrast", "grey", "gray", "muted", "secondary", "metadata", "readab"]
+        }
+      ]
+    },
+    {
+      "id": "real-python-org",
+      "name": "Python.org homepage",
+      "image": "python-org.png",
+      "viewport": "1440 x 900",
+      "source": "https://www.python.org/",
+      "intent": "A marketing homepage with a large navigation tree and several prominent actions.",
+      "evidence": "25 header/nav links, 6 button-like controls with 5 distinct visual styles, and an axe-core color-contrast violation on 15 nodes.",
+      "expected": [
+        {
+          "label": "Several calls to action compete in the header and hero",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "keywords": ["competing", "call to action", "cta", "primary", "multiple", "emphasis", "hero", "header"]
+        },
+        {
+          "label": "Navigation exposes too many links with overlapping labels",
+          "category": "usability-conversion",
+          "severity": "High",
+          "keywords": ["navigation", "nav", "too many", "duplicate", "overlap", "clutter", "menu", "link"]
+        },
+        {
+          "label": "Search and navigation text has low contrast",
+          "category": "accessibility",
+          "severity": "Medium",
+          "keywords": ["contrast", "low contrast", "search", "navigation", "text", "readab"]
+        }
+      ]
+    },
+    {
+      "id": "real-mdn-home",
+      "name": "MDN Web Docs homepage",
+      "image": "mdn-home.png",
+      "viewport": "1440 x 900",
+      "source": "https://developer.mozilla.org/en-US/",
+      "intent": "A documentation portal with featured article cards below a large hero.",
+      "evidence": "Featured article summaries are 12.8px with a 15.36px line height in 342px columns; cards share the same weight and structure.",
+      "expected": [
+        {
+          "label": "Featured article summaries use small, tightly spaced text",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "keywords": ["small", "text", "tight", "line height", "cramped", "readab", "font"]
+        },
+        {
+          "label": "Featured article cards are visually uniform and hard to scan",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["uniform", "hierarchy", "scan", "card", "equal", "weight", "same"]
+        }
+      ]
+    },
+    {
+      "id": "real-wikipedia-main",
+      "name": "Wikipedia portal",
+      "image": "wikipedia-main.png",
+      "viewport": "1440 x 900",
+      "source": "https://www.wikipedia.org/",
+      "intent": "A portal dominated by a language list and a grid of sibling projects.",
+      "evidence": "22 navigation links cover languages and projects; the search field is one small control among them.",
+      "expected": [
+        {
+          "label": "The language and project link grid competes with search",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "keywords": ["language", "grid", "competing", "primary", "search", "hierarchy", "link"]
+        },
+        {
+          "label": "The project list mixes many unrelated destinations",
+          "category": "usability-conversion",
+          "severity": "Medium",
+          "keywords": ["project", "dense", "unrelated", "navigation", "clutter", "link", "destination"]
+        }
+      ]
+    },
+    {
+      "id": "real-wikipedia-article",
+      "name": "Wikipedia article (desktop)",
+      "image": "wikipedia-article.png",
+      "viewport": "1440 x 900",
+      "source": "https://en.wikipedia.org/wiki/Usability",
+      "intent": "A long encyclopedia article inside a dense site chrome and navigation rail.",
+      "evidence": "Body paragraphs are 912px wide at 16px; 76 navigation links, 16 button-like controls, and an axe-core target-size violation on 6 nodes.",
+      "expected": [
+        {
+          "label": "Article line length is too wide for comfortable reading",
+          "category": "typography-readability",
+          "severity": "High",
+          "keywords": ["line length", "measure", "wide", "long line", "readab", "characters", "width"]
+        },
+        {
+          "label": "Dense navigation and controls crowd the article",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["dense", "navigation", "controls", "clutter", "hierarchy", "sidebar", "crowd"]
+        },
+        {
+          "label": "Small icon and utility links miss target-size guidance",
+          "category": "accessibility",
+          "severity": "High",
+          "keywords": ["target", "size", "small", "touch", "tap", "icon", "link"]
+        }
+      ]
+    },
+    {
+      "id": "real-wikipedia-mobile",
+      "name": "Wikipedia article (mobile)",
+      "image": "wikipedia-mobile.png",
+      "viewport": "390 x 844",
+      "source": "https://en.wikipedia.org/wiki/Usability",
+      "intent": "The same article at a phone viewport, with site chrome and wide tables.",
+      "evidence": "The document is 536px wide in a 390px viewport, so it scrolls horizontally; 475 interactive elements are under 24px in one dimension; 58 navigation links.",
+      "expected": [
+        {
+          "label": "The page overflows horizontally on a phone viewport",
+          "category": "spacing-alignment",
+          "severity": "High",
+          "keywords": ["overflow", "horizontal", "scroll", "width", "mobile", "layout", "viewport"]
+        },
+        {
+          "label": "Many mobile controls are smaller than the minimum touch target",
+          "category": "accessibility",
+          "severity": "High",
+          "keywords": ["target", "touch", "tap", "small", "mobile", "size", "control"]
+        },
+        {
+          "label": "Mobile navigation exposes too many links",
+          "category": "usability-conversion",
+          "severity": "Medium",
+          "keywords": ["navigation", "link", "too many", "mobile", "menu", "clutter", "choice"]
+        }
+      ]
+    },
+    {
+      "id": "real-github-home",
+      "name": "GitHub homepage",
+      "image": "github-home.png",
+      "viewport": "1440 x 900",
+      "source": "https://github.com/",
+      "intent": "A developer platform homepage with a large navigation tree and repeated sign-in actions.",
+      "evidence": "52 header/nav links and 10 distinct button style combinations among visible button-like controls.",
+      "expected": [
+        {
+          "label": "Button treatments vary across comparable actions",
+          "category": "consistency",
+          "severity": "High",
+          "keywords": ["button", "inconsistent", "variant", "style", "treatment", "radius", "border"]
+        },
+        {
+          "label": "Several sign-in and sign-up actions compete",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["competing", "primary", "sign up", "sign in", "cta", "equal", "hierarchy"]
+        }
+      ]
+    },
+    {
+      "id": "real-stackoverflow-questions",
+      "name": "Stack Overflow question list",
+      "image": "stackoverflow-questions.png",
+      "viewport": "1440 x 900",
+      "source": "https://stackoverflow.com/questions",
+      "intent": "A dense question feed with metadata, tags, and a busy sidebar.",
+      "evidence": "26 visible text nodes under 12px and a 1240px-wide paragraph; every question row carries similar visual weight.",
+      "expected": [
+        {
+          "label": "Question metadata and tags use very small text",
+          "category": "typography-readability",
+          "severity": "High",
+          "keywords": ["small", "text", "font", "metadata", "tag", "readab", "tiny"]
+        },
+        {
+          "label": "The dense question list lacks scanning hierarchy",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "keywords": ["dense", "hierarchy", "scan", "equal", "list", "question", "weight"]
+        }
+      ]
+    },
+    {
+      "id": "real-bbc-news",
+      "name": "BBC News homepage",
+      "image": "bbc-news.png",
+      "viewport": "1440 x 900",
+      "source": "https://www.bbc.com/news",
+      "intent": "A news homepage with many stories and section links above the fold.",
+      "evidence": "54 header/nav links, 5 button style combinations, and a 1248px-wide paragraph block.",
+      "expected": [
+        {
+          "label": "Many stories receive equal visual prominence",
+          "category": "visual-hierarchy",
+          "severity": "High",
+          "keywords": ["equal", "prominence", "hierarchy", "dense", "grid", "scan", "story"]
+        },
+        {
+          "label": "Section and navigation links compete with the headlines",
+          "category": "usability-conversion",
+          "severity": "Medium",
+          "keywords": ["navigation", "section", "link", "compete", "headline", "clutter", "choice"]
+        }
+      ]
+    },
+    {
+      "id": "real-govuk-home",
+      "name": "GOV.UK homepage",
+      "image": "govuk-home.png",
+      "viewport": "1440 x 900",
+      "source": "https://www.gov.uk/",
+      "intent": "A deliberately plain public-service homepage used as a lower-defect control.",
+      "evidence": "No axe-core violations, no horizontal overflow, and a 630px maximum paragraph width; the main weakness is a long list of services.",
+      "expected": [
+        {
+          "label": "The long service list has weak grouping",
+          "category": "visual-hierarchy",
+          "severity": "Low",
+          "keywords": ["group", "hierarchy", "list", "service", "scan", "section", "long"]
+        }
+      ]
+    },
+    {
+      "id": "real-w3org-home",
+      "name": "W3C homepage",
+      "image": "w3org-home.png",
+      "viewport": "1440 x 900",
+      "source": "https://www.w3.org/",
+      "intent": "A standards organization homepage mixing news, events, and technical links.",
+      "evidence": "A 1120px-wide paragraph block and a mix of news, event, and group links with similar weight.",
+      "expected": [
+        {
+          "label": "Body text spans a very wide column",
+          "category": "typography-readability",
+          "severity": "High",
+          "keywords": ["line length", "measure", "wide", "long line", "readab", "width", "column"]
+        },
+        {
+          "label": "News and event links lack a clear reading order",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["news", "event", "hierarchy", "order", "scan", "link", "weight"]
+        }
+      ]
+    }
+  ]
+}
