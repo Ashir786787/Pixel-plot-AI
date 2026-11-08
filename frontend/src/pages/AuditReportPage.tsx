@@ -4,15 +4,24 @@ import { CategoryBreakdown } from '@/components/audit/CategoryBreakdown'
 import { FindingList } from '@/components/audit/FindingList'
 import { ScoreCard } from '@/components/audit/ScoreCard'
 import { ExportActions } from '@/components/report/ExportActions'
+import { AccessibilityPanel } from '@/components/report/AccessibilityPanel'
 import { LimitationsPanel } from '@/components/report/LimitationsPanel'
+import { RedesignPanel } from '@/components/report/RedesignPanel'
 import { ReportHeader } from '@/components/report/ReportHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { MockScreenshot } from '@/components/ui/MockScreenshot'
 import { Spinner } from '@/components/ui/Spinner'
 import { IconAlert, IconArrowRight } from '@/components/ui/icons'
-import { ApiError, deleteAudit, getAudit, resolveAssetUrl } from '@/services/api'
-import type { AuditReport } from '@/types/audit'
+import {
+  ApiError,
+  deleteAudit,
+  downloadAuditPdf,
+  generateRedesign,
+  getAudit,
+  resolveAssetUrl,
+} from '@/services/api'
+import type { AuditReport, CodeSuggestion } from '@/types/audit'
 
 export function AuditReportPage() {
   const { auditId = '' } = useParams()
@@ -21,6 +30,8 @@ export function AuditReportPage() {
   const [loadError, setLoadError] = useState<{ auditId: string; message: string } | null>(null)
   const [actionError, setActionError] = useState<string>()
   const [deleting, setDeleting] = useState(false)
+  const [generatingRedesign, setGeneratingRedesign] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -65,6 +76,49 @@ export function AuditReportPage() {
       )
       setDeleting(false)
     }
+  }
+
+  async function handleGenerateRedesign() {
+    if (!report || generatingRedesign) return
+    setGeneratingRedesign(true)
+    setActionError(undefined)
+    try {
+      const redesign = await generateRedesign(report.id)
+      setReport((current) => (current && current.id === report.id ? { ...current, redesign } : current))
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'The redesign specification could not be generated.',
+      )
+    } finally {
+      setGeneratingRedesign(false)
+    }
+  }
+
+  async function handleExportPdf() {
+    if (!report || exportingPdf) return
+    setExportingPdf(true)
+    setActionError(undefined)
+    try {
+      await downloadAuditPdf(report.id)
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError ? caught.message : 'The PDF report could not be downloaded.',
+      )
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
+  function handleSuggestion(suggestion: CodeSuggestion) {
+    setReport((current) => {
+      if (!current) return current
+      const others = (current.codeSuggestions ?? []).filter(
+        (item) => item.findingId !== suggestion.findingId,
+      )
+      return { ...current, codeSuggestions: [...others, suggestion] }
+    })
   }
 
   if (errorMessage) {
@@ -120,7 +174,15 @@ export function AuditReportPage() {
             {report.findingCount} findings ranked by transparent priority score
           </p>
         </div>
-        <ExportActions onDelete={handleDelete} deleting={deleting} />
+        <ExportActions
+          onDelete={handleDelete}
+          deleting={deleting}
+          onGenerateRedesign={handleGenerateRedesign}
+          onExportPdf={handleExportPdf}
+          generatingRedesign={generatingRedesign}
+          exportingPdf={exportingPdf}
+          hasRedesign={Boolean(report.redesign)}
+        />
       </div>
 
       {actionError ? (
@@ -135,8 +197,18 @@ export function AuditReportPage() {
           <ReportHeader report={report} />
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink">Prioritized findings</h3>
-            <FindingList findings={report.findings} />
+            <FindingList
+              findings={report.findings}
+              auditId={report.id}
+              codeSuggestions={report.codeSuggestions}
+              onSuggestion={handleSuggestion}
+            />
           </div>
+          <RedesignPanel
+            redesign={report.redesign}
+            onGenerate={handleGenerateRedesign}
+            generating={generatingRedesign}
+          />
         </div>
 
         <div className="space-y-6">
@@ -155,6 +227,7 @@ export function AuditReportPage() {
               <MockScreenshot highlight />
             )}
           </Card>
+          <AccessibilityPanel audit={report.accessibility} />
           <CategoryBreakdown scores={report.categoryScores} />
           <LimitationsPanel />
         </div>

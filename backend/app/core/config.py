@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -99,7 +100,7 @@ def _database_path() -> Path:
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "PixelPilot AI"
-    version: str = "0.3.0"
+    version: str = "1.0.0"
     environment: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     cors_origins: list[str] = field(default_factory=_cors_origins)
 
@@ -166,6 +167,17 @@ class Settings:
         default_factory=lambda: _env_int("URL_CAPTURE_DEFAULT_HEIGHT", 900)
     )
 
+    # Browser-derived accessibility checks (axe-core, vendored locally).
+    url_accessibility_enabled: bool = field(
+        default_factory=lambda: _env_bool("URL_ACCESSIBILITY_ENABLED", True)
+    )
+    url_accessibility_timeout_seconds: float = field(
+        default_factory=lambda: _env_float("URL_ACCESSIBILITY_TIMEOUT_SECONDS", 15.0)
+    )
+    url_accessibility_max_rules: int = field(
+        default_factory=lambda: _env_int("URL_ACCESSIBILITY_MAX_RULES", 20)
+    )
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
@@ -199,6 +211,14 @@ class Settings:
         if self.vision_provider == "gemini":
             return bool(self.gemini_api_key)
         return False
+
+    @property
+    def accessibility_ready(self) -> bool:
+        return (BACKEND_DIR / "app" / "services" / "vendor" / "axe.min.js").is_file()
+
+    @property
+    def pdf_ready(self) -> bool:
+        return find_spec("reportlab") is not None
 
     @property
     def vision_model(self) -> str:

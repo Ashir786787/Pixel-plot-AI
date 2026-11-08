@@ -1,4 +1,9 @@
-import type { AuditReport, AuditSummary } from '@/types/audit'
+import type {
+  AuditReport,
+  AuditSummary,
+  CodeSuggestion,
+  RedesignSpec,
+} from '@/types/audit'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(
   /\/$/,
@@ -34,6 +39,9 @@ export interface HealthStatus {
   visionReady: boolean
   urlCaptureEnabled: boolean
   urlCaptureReady: boolean
+  accessibilityEnabled: boolean
+  accessibilityReady: boolean
+  pdfReady: boolean
 }
 
 async function buildError(response: Response): Promise<ApiError> {
@@ -136,4 +144,57 @@ export async function captureAudit(url: string, viewport: string): Promise<Audit
 
 export async function deleteAudit(id: string): Promise<void> {
   await request<void>(`/api/audits/${encodeURIComponent(id)}`, { method: 'DELETE' }, 15_000)
+}
+
+export async function generateRedesign(id: string): Promise<RedesignSpec> {
+  return request<RedesignSpec>(
+    `/api/audits/${encodeURIComponent(id)}/redesign`,
+    { method: 'POST' },
+    180_000,
+  )
+}
+
+export async function generateCodeSuggestion(
+  auditId: string,
+  findingId: string,
+): Promise<CodeSuggestion> {
+  return request<CodeSuggestion>(
+    `/api/audits/${encodeURIComponent(auditId)}/findings/${encodeURIComponent(findingId)}/code`,
+    { method: 'POST' },
+    180_000,
+  )
+}
+
+export async function downloadAuditPdf(id: string): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/api/audits/${encodeURIComponent(id)}/export`,
+      { signal: AbortSignal.timeout(120_000) },
+    )
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    throw new ApiError(
+      0,
+      timedOut
+        ? 'The PDF export took too long. Try again.'
+        : 'Could not reach the PixelPilot backend to download the PDF.',
+    )
+  }
+
+  if (!response.ok) {
+    throw await buildError(response)
+  }
+
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const filename = /filename="?([^";]+)"?/i.exec(disposition)?.[1]
+  const blob = await response.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = objectUrl
+  anchor.download = filename ?? `pixelpilot-${id}.pdf`
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(objectUrl)
 }

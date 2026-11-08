@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from app.api.schemas.audit import AuditReport, AuditStatus, InputType
+from app.api.schemas.accessibility import AccessibilityAudit
 from app.api.schemas.finding import Finding, Severity
 from app.services.image_processing import ProcessedImage
 from app.services.scoring import (
@@ -52,6 +53,7 @@ def build_report(
     input_type: InputType = InputType.SCREENSHOT,
     display_name: str | None = None,
     source_label: str | None = None,
+    accessibility: AccessibilityAudit | None = None,
     audit_id: str | None = None,
     created_at: str | None = None,
 ) -> AuditReport:
@@ -89,4 +91,5 @@ def build_report(
         prompt_version=analysis.prompt_version,
         category_scores=scores,
         findings=findings,
+        accessibility=accessibility,
     )

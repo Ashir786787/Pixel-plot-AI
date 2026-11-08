@@ -6,6 +6,7 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.db.repository import Database
+from app.services.assistant import DesignAssistant, build_design_assistant
 from app.services.url_capture import UrlCapturer, build_url_capturer
 from app.services.vision import VisionProvider, build_vision_provider
 
@@ -30,3 +31,10 @@ def get_url_capturer(request: Request) -> UrlCapturer:
     if override is not None:
         return override
     return build_url_capturer(request.app.state.settings)
+
+
+def get_design_assistant(request: Request) -> DesignAssistant:
+    override = getattr(request.app.state, "design_assistant_override", None)
+    if override is not None:
+        return override
+    return build_design_assistant(request.app.state.settings)

@@ -14,7 +14,9 @@ from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlsplit
 
+from app.api.schemas.accessibility import AccessibilityAudit
 from app.core.config import Settings
+from app.services.accessibility import collect_accessibility
 from app.services.url_guard import UrlValidationError, validate_public_url
 
 logger = logging.getLogger(__name__)
@@ -49,6 +51,7 @@ class CapturedPage:
     title: str
     width: int
     height: int
+    accessibility: AccessibilityAudit | None = None
 
 
 class UrlCapturer(Protocol):
@@ -167,6 +170,14 @@ class PlaywrightUrlCapturer:
                     if blocked:
                         raise UrlValidationError(blocked[0])
 
+                    accessibility = None
+                    if settings.url_accessibility_enabled:
+                        accessibility = await collect_accessibility(
+                            page,
+                            timeout_seconds=settings.url_accessibility_timeout_seconds,
+                            max_rules=settings.url_accessibility_max_rules,
+                        )
+
                     data = await page.screenshot(type="png", full_page=False)
                     final_url = page.url
                     title = await page.title()
@@ -198,6 +209,7 @@ class PlaywrightUrlCapturer:
             title=title,
             width=width,
             height=height,
+            accessibility=accessibility,
         )
 
 

@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IconCheck } from '@/components/ui/icons'
-import { priorityScore, SEVERITY_ORDER, type Finding, type Severity } from '@/types/audit'
+import {
+  priorityScore,
+  SEVERITY_ORDER,
+  type CodeSuggestion,
+  type Finding,
+  type Severity,
+} from '@/types/audit'
 import { cn } from '@/utils/cn'
 import { FindingCard } from './FindingCard'
 
@@ -9,8 +15,25 @@ type Filter = 'All' | Severity
 
 const filters: Filter[] = ['All', ...SEVERITY_ORDER]
 
-export function FindingList({ findings }: { findings: Finding[] }) {
+interface FindingListProps {
+  findings: Finding[]
+  auditId: string
+  codeSuggestions?: CodeSuggestion[]
+  onSuggestion: (suggestion: CodeSuggestion) => void
+}
+
+export function FindingList({
+  findings,
+  auditId,
+  codeSuggestions = [],
+  onSuggestion,
+}: FindingListProps) {
   const [filter, setFilter] = useState<Filter>('All')
+
+  const suggestions = useMemo(
+    () => new Map(codeSuggestions.map((suggestion) => [suggestion.findingId, suggestion])),
+    [codeSuggestions],
+  )
 
   const visible = useMemo(
     () =>
@@ -58,7 +81,13 @@ export function FindingList({ findings }: { findings: Finding[] }) {
       ) : (
         <div className="space-y-4">
           {visible.map((finding) => (
-            <FindingCard key={finding.id} finding={finding} />
+            <FindingCard
+              key={finding.id}
+              finding={finding}
+              auditId={auditId}
+              suggestion={suggestions.get(finding.id)}
+              onSuggestion={onSuggestion}
+            />
           ))}
         </div>
       )}

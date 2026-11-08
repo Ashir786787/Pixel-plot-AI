@@ -61,6 +61,13 @@ def test_playwright_captures_a_local_page(local_site: int) -> None:
     assert result.title == "Local Audit"
     assert (result.width, result.height) == (800, 600)
     assert result.final_url.startswith(f"http://127.0.0.1:{port}")
+    assert result.accessibility is not None
+    assert result.accessibility.status == "complete"
+    assert result.accessibility.violation_count >= 1
+    assert any(
+        violation.id == "html-has-lang"
+        for violation in result.accessibility.violations
+    )
 
 
 def test_playwright_blocks_private_targets_by_default(local_site: int) -> None:

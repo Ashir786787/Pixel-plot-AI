@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import audits, health
 from app.core.config import Settings, settings as default_settings
 from app.db.repository import Database
+from app.services.assistant import DesignAssistant
 from app.services.url_capture import UrlCapturer
 from app.services.vision import VisionProvider
 
@@ -29,6 +30,7 @@ def create_app(
     upload_dir: Path | None = None,
     vision_provider: VisionProvider | None = None,
     url_capturer: UrlCapturer | None = None,
+    design_assistant: DesignAssistant | None = None,
 ) -> FastAPI:
     app_settings = settings_override or default_settings
     app = FastAPI(
@@ -56,6 +58,7 @@ def create_app(
     app.state.upload_dir = resolved_upload_dir
     app.state.vision_provider_override = vision_provider
     app.state.url_capturer_override = url_capturer
+    app.state.design_assistant_override = design_assistant
 
     app.mount(
         "/api/uploads",

@@ -15,12 +15,15 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 |---|---|
 | Frontend UI (React 19 + Vite + TypeScript + Tailwind CSS) | Complete interface, wired to the live API |
 | Pages | Dashboard, New Audit, Audit Report, History, Settings |
-| Backend (FastAPI + Pydantic) | Upload, guarded URL capture, vision adapter, validation, scoring, persistence |
-| Vision model integration | Groq adapter implemented; offline mock provider is the default |
-| Persistence | SQLite audit history, retrieval and deletion |
-| URL capture | Playwright capture of public pages with SSRF protections |
-| Redesign / PDF export | Not built yet (later phases) |
-| Tests | 85 backend tests passing; frontend build and lint clean |
+| Backend (FastAPI + Pydantic) | Upload, guarded URL capture, vision adapters, validation, scoring, persistence |
+| Vision model integration | Groq and Gemini adapters plus an offline mock provider |
+| Persistence | SQLite audit history, enrichment persistence, retrieval and deletion |
+| URL capture | Playwright capture of public pages with SSRF protections and axe-core checks |
+| Accessibility checks | axe-core 4.10.2 (vendored) on URL captures, stored as a bounded summary |
+| Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
+| PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
+| Evaluation | Five-case reviewed synthetic fixture, metric harness, recorded results |
+| Tests | 122 backend tests passing; frontend build and lint clean |
 
 ### What works end to end
 
@@ -28,9 +31,12 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
   flattening, pixel/size limits, and resizing to a bounded long edge.
 - Pluggable vision service: `VISION_PROVIDER=mock` works entirely offline;
   `VISION_PROVIDER=groq` calls Groq's OpenAI-compatible vision endpoint with
-  JSON mode and the verified `qwen/qwen3.8-27b` model.
+  JSON mode and the verified `qwen/qwen3.8-27b` model; `VISION_PROVIDER=gemini`
+  calls Google's `generateContent` API through the same validated transport.
 - Strict Pydantic validation of model output, category/severity normalisation,
-  duplicate removal, and the documented priority formula.
+  duplicate removal, and the documented priority formula. Invalid coordinates
+  are dropped, and a single malformed finding is dropped and counted instead of
+  failing an otherwise usable audit.
 - Transparent category scoring across all six categories plus an overall
   heuristic audit score.
 - SQLite persistence, dashboard summary, audit history, report retrieval, and
@@ -38,20 +44,35 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 - Guarded public URL capture through headless Chromium: the page is rendered at
   the selected viewport, screenshotted, and pushed through the same vision,
   validation, scoring, and persistence pipeline as uploads.
+- Browser-derived accessibility checks: axe-core 4.10.2 is vendored and injected
+  into the captured page. WCAG A/AA violations become a bounded summary with
+  impact counts and a heuristic accessibility score. Missing engine, timeout,
+  or CSP failure reports `status: "unavailable"` instead of breaking the audit.
 - SSRF defences on the initial URL, every redirect, and every subresource
   request: only http/https on public addresses and allowed ports (80/443 by
   default) are reachable; loopback, private, link-local, multicast, and
   reserved destinations are blocked.
+- Redesign specifications generated on demand from the screenshot and report:
+  concept, design tokens, five or fewer targeted changes, verification steps,
+  and a provider/model record. Results are validated and persisted.
+- Per-finding CSS/React implementation suggestions generated on demand, with
+  copy buttons in the report and persistence against the finding.
+- PDF export that includes the summary, score breakdown, findings, accessibility
+  summary, redesign specification, and generated code suggestions.
 - Frontend loading, progress, retry, empty, not-found, and backend-unavailable
   states. The report displays the actual uploaded or captured screenshot and AI
   summary.
 
-### Not built yet
+### Not built yet / future work
 
-- axe-core and other browser-derived accessibility checks.
-- Redesign specifications and CSS/React suggestions for individual findings.
-- PDF export.
-- Gemini provider adapter (the configuration fields are reserved).
+- `PATCH /api/findings/{finding_id}` review/resolution state; the API plan
+  reserves it, but the product currently has no per-finding review workflow.
+- Real-product evaluation set with multiple human reviewers, precision, and
+  actionability ratings. The committed fixture is synthetic and small.
+- Authentication, multi-user ownership, deployment hardening, and a managed
+  database. The current persistence layer is single-user SQLite by design.
+- Cost tracking against a billing plan. The app records provider/model and
+  latency, not token cost.
 
 ### Getting started
 
@@ -107,7 +128,24 @@ npm run build
 
 Key API endpoints: `GET /api/health`, `POST /api/audits/upload`,
 `POST /api/audits/url`, `GET /api/audits`, `GET /api/audits/summary`,
-`GET /api/audits/{id}`, `DELETE /api/audits/{id}`.
+`GET /api/audits/{id}`, `DELETE /api/audits/{id}`,
+`POST /api/audits/{id}/redesign`,
+`POST /api/audits/{id}/findings/{finding_id}/code`, and
+`GET /api/audits/{id}/export`.
+
+The enrichment and export endpoints work on a stored audit:
+
+- `POST /api/audits/{id}/redesign` generates and persists a redesign
+  specification.
+- `POST /api/audits/{id}/findings/{finding_id}/code` generates and persists a
+  CSS/React suggestion for one finding.
+- `GET /api/audits/{id}/export` returns a PDF attachment built from the stored
+  report and any generated enrichments.
+
+Provider and capture errors map to the same useful HTTP statuses: missing or
+unknown provider key -> 503, timeout -> 504, rate limit -> 503 with
+`Retry-After`, malformed output or provider failure -> 502. A missing stored
+screenshot during enrichment -> 409; an unknown audit or finding -> 404.
 
 URL capture is submitted as JSON:
 
@@ -115,10 +153,28 @@ URL capture is submitted as JSON:
 { "url": "https://example.com/pricing", "viewport": "1440 x 900" }
 ```
 
-Errors map to HTTP statuses the UI can act on: invalid or blocked URL → 400,
+URL errors map to HTTP statuses the UI can act on: invalid or blocked URL → 400,
 capture disabled or browser unavailable → 503, load timeout → 504, and a failed
 render → 502. Private-address capture is disabled by default;
 `URL_CAPTURE_ALLOW_PRIVATE=true` exists only for local integration tests.
+
+**Evaluation**
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe evaluation\generate_cases.py
+.\.venv\Scripts\python.exe evaluation\run_eval.py --provider mock
+
+# Live run; the Groq free tier needs spacing between image requests
+.\.venv\Scripts\python.exe evaluation\run_eval.py `
+  --provider groq --min-retry-wait 70 --max-retry-wait 90 `
+  --transient-retries 2 --delay 20 --max-completion-tokens 2048
+```
+
+The five-case set, matching rule, recorded results, and limitations are
+documented in `backend/evaluation/README.md`. The fixture is a regression check,
+not a claim of objective UX accuracy. The plan's original 15-30 real screenshot
+target remains future work.
 
 
 ---
@@ -407,16 +463,17 @@ Build only the folders needed for the current phase. The structure is a target a
 
 | Method & endpoint | Purpose | Phase |
 |---|---|---|
-| `GET /api/health` | Confirm backend is running. | MVP |
+| `GET /api/health` | Confirm backend is running and report provider/feature readiness. | MVP |
 | `POST /api/audits/upload` | Upload and analyze a screenshot. | MVP |
 | `GET /api/audits` | List saved audits. | MVP |
+| `GET /api/audits/summary` | Dashboard counts and score summary. | MVP |
 | `GET /api/audits/{audit_id}` | Retrieve a report and findings. | MVP |
 | `DELETE /api/audits/{audit_id}` | Delete audit metadata and associated file safely. | MVP |
 | `POST /api/audits/url` | Capture and audit a permitted public URL. | Phase 2 / guarded |
-| `POST /api/audits/{audit_id}/redesign` | Generate a redesign specification. | Phase 2 |
-| `POST /api/findings/{finding_id}/code` | Generate suggested CSS/React fix. | Phase 2 |
-| `PATCH /api/findings/{finding_id}` | Update review/resolution state. | Phase 2 |
-| `GET /api/audits/{audit_id}/export` | Export a PDF report. | Phase 2 |
+| `POST /api/audits/{audit_id}/redesign` | Generate and persist a redesign specification. | Phase 2 |
+| `POST /api/audits/{audit_id}/findings/{finding_id}/code` | Generate and persist a CSS/React fix for one finding. | Phase 2 |
+| `PATCH /api/findings/{finding_id}` | Update review/resolution state. | Future work |
+| `GET /api/audits/{audit_id}/export` | Export a PDF report with stored enrichments. | Phase 2 |
 
 ---
 

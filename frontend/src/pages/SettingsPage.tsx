@@ -11,6 +11,8 @@ const stack = [
   'FastAPI + Pydantic backend',
   'SQLite persistence (MVP)',
   'Playwright guarded URL capture',
+  'axe-core accessibility checks',
+  'Groq / Gemini vision adapters',
 ]
 
 export function SettingsPage() {
@@ -50,9 +52,9 @@ export function SettingsPage() {
   const providerRows = [
     { label: 'Vision provider', value: loading ? 'Checking…' : providerLabel },
     { label: 'Model', value: health?.visionModel ?? '—' },
-    { label: 'Fallback', value: 'Google Gemini (adapter pending)' },
+    { label: 'Alternate provider', value: 'Google Gemini adapter available' },
     { label: 'Output validation', value: 'Pydantic structured schema' },
-    { label: 'Prompt version', value: 'audit-prompt-v1' },
+    { label: 'Prompt versions', value: 'audit · redesign · code (v1)' },
     {
       label: 'URL capture',
       value: health
@@ -62,6 +64,20 @@ export function SettingsPage() {
             : 'Dependency missing'
           : 'Disabled'
         : '—',
+    },
+    {
+      label: 'Accessibility checks',
+      value: health
+        ? health.accessibilityEnabled
+          ? health.accessibilityReady
+            ? 'Enabled (axe-core)'
+            : 'Engine missing'
+          : 'Disabled'
+        : '—',
+    },
+    {
+      label: 'PDF export',
+      value: health ? (health.pdfReady ? 'Enabled (ReportLab)' : 'Dependency missing') : '—',
     },
   ]
 

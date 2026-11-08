@@ -52,3 +52,15 @@ def delete_image(filename: str, upload_dir: Path) -> bool:
         return True
     except FileNotFoundError:
         return False
+
+
+def read_image(filename: str, upload_dir: Path) -> tuple[bytes, str] | None:
+    """Read a stored screenshot and infer its MIME type from the extension."""
+    path = image_path(filename, upload_dir)
+    if path is None or not path.is_file():
+        return None
+    mime_type = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    try:
+        return path.read_bytes(), mime_type
+    except OSError:
+        return None

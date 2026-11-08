@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -18,7 +19,13 @@ from fastapi import (
     UploadFile,
 )
 
-from app.api.deps import get_database, get_settings, get_url_capturer, get_vision_provider
+from app.api.deps import (
+    get_database,
+    get_design_assistant,
+    get_settings,
+    get_url_capturer,
+    get_vision_provider,
+)
 from app.api.schemas.audit import (
     AuditReport,
     AuditSummary,
@@ -26,8 +33,11 @@ from app.api.schemas.audit import (
     InputType,
     UrlCaptureRequest,
 )
+from app.api.schemas.accessibility import AccessibilityAudit
+from app.api.schemas.design import CodeSuggestion, RedesignSpec
 from app.core.config import Settings
 from app.db.repository import Database
+from app.services.assistant import DesignAssistant
 from app.services.audit import build_report
 from app.services.image_processing import (
     ALLOWED_MIME_TYPES,
@@ -36,7 +46,9 @@ from app.services.image_processing import (
     process_image,
     safe_filename,
 )
-from app.services.storage import delete_image, save_image
+from app.services.llm import ImagePayload, VisionError
+from app.services.report_export import build_report_pdf
+from app.services.storage import delete_image, read_image, save_image
 from app.services.url_capture import (
     UrlCaptureError,
     UrlCaptureTimeoutError,
@@ -46,10 +58,51 @@ from app.services.url_capture import (
     suggested_page_name,
 )
 from app.services.url_guard import UrlValidationError
-from app.services.vision import VisionError, VisionProvider
+from app.services.vision import VisionProvider
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/audits", tags=["audits"])
+
+
+def _require_audit(database: Database, audit_id: str) -> AuditReport:
+    report = database.get_report(audit_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Audit not found.")
+    return report
+
+
+def _load_image_payload(
+    request: Request,
+    database: Database,
+    audit_id: str,
+) -> ImagePayload:
+    filename = database.get_image_filename(audit_id)
+    stored = read_image(filename, request.app.state.upload_dir) if filename else None
+    if stored is None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "The stored screenshot for this audit is missing, so the "
+                "image-based request cannot run. Re-run the audit."
+            ),
+        )
+    data, mime_type = stored
+    return ImagePayload(data=data, mime_type=mime_type)
+
+
+def _provider_error(exc: VisionError) -> HTTPException:
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+    return HTTPException(
+        status_code=exc.status_code,
+        detail=exc.message,
+        headers=headers,
+    )
+
+
+def _download_name(report: AuditReport) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", report.name.lower()).strip("-")
+    return (slug or "pixelpilot-report")[:60] + ".pdf"
+
 
 
 async def _analyse_and_persist(
@@ -63,6 +116,7 @@ async def _analyse_and_persist(
     database: Database,
     provider: VisionProvider,
     audit_name: str | None = None,
+    accessibility: AccessibilityAudit | None = None,
 ) -> AuditReport:
     """Run the provider, store the screenshot, and persist the report."""
     started = time.perf_counter()
@@ -94,6 +148,7 @@ async def _analyse_and_persist(
             input_type=input_type,
             display_name=audit_name,
             source_label=source_label,
+            accessibility=accessibility,
         )
         database.save_report(report, filename)
     except Exception:
@@ -211,6 +266,7 @@ async def capture_audit(
         database=database,
         provider=provider,
         audit_name=suggested_page_name(captured.title, captured.final_url),
+        accessibility=captured.accessibility,
     )
 
 
@@ -232,10 +288,106 @@ def get_audit(
     audit_id: str,
     database: Database = Depends(get_database),
 ) -> AuditReport:
-    report = database.get_report(audit_id)
-    if report is None:
+    return _require_audit(database, audit_id)
+
+
+@router.post(
+    "/{audit_id}/redesign",
+    response_model=RedesignSpec,
+    response_model_exclude_none=True,
+)
+async def generate_redesign(
+    audit_id: str,
+    request: Request,
+    database: Database = Depends(get_database),
+    assistant: DesignAssistant = Depends(get_design_assistant),
+) -> RedesignSpec:
+    report = _require_audit(database, audit_id)
+    image = _load_image_payload(request, database, audit_id)
+    try:
+        redesign = await assistant.generate_redesign(image, report)
+    except VisionError as exc:
+        logger.warning(
+            "Redesign generation failed for %s using %s: %s",
+            audit_id,
+            assistant.provider_name,
+            exc.message,
+        )
+        raise _provider_error(exc) from exc
+
+    if not database.save_redesign(audit_id, redesign):
         raise HTTPException(status_code=404, detail="Audit not found.")
-    return report
+    return redesign
+
+
+@router.post(
+    "/{audit_id}/findings/{finding_id}/code",
+    response_model=CodeSuggestion,
+    response_model_exclude_none=True,
+)
+async def generate_code_suggestion(
+    audit_id: str,
+    finding_id: str,
+    request: Request,
+    database: Database = Depends(get_database),
+    assistant: DesignAssistant = Depends(get_design_assistant),
+) -> CodeSuggestion:
+    report = _require_audit(database, audit_id)
+    finding = next((item for item in report.findings if item.id == finding_id), None)
+    if finding is None:
+        raise HTTPException(status_code=404, detail="Finding not found for this audit.")
+
+    image = _load_image_payload(request, database, audit_id)
+    try:
+        suggestion = await assistant.generate_code_fix(image, report, finding)
+    except VisionError as exc:
+        logger.warning(
+            "Code suggestion failed for %s/%s using %s: %s",
+            audit_id,
+            finding_id,
+            assistant.provider_name,
+            exc.message,
+        )
+        raise _provider_error(exc) from exc
+
+    if not database.save_code_suggestion(audit_id, suggestion):
+        raise HTTPException(status_code=404, detail="Audit not found.")
+    return suggestion
+
+
+@router.get("/{audit_id}/export")
+def export_report(
+    audit_id: str,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    database: Database = Depends(get_database),
+) -> Response:
+    if not settings.pdf_ready:
+        raise HTTPException(
+            status_code=503,
+            detail="PDF export is not available because ReportLab is not installed.",
+        )
+
+    report = _require_audit(database, audit_id)
+    filename = database.get_image_filename(audit_id)
+    image = read_image(filename, request.app.state.upload_dir) if filename else None
+
+    try:
+        payload = build_report_pdf(report, image=image)
+    except Exception as exc:
+        logger.exception("PDF export failed for %s", audit_id)
+        raise HTTPException(
+            status_code=502,
+            detail="The PDF report could not be generated. Try again.",
+        ) from exc
+
+    return Response(
+        content=payload,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_download_name(report)}"',
+        },
+    )
 
 
 @router.delete("/{audit_id}", status_code=204)

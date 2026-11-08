@@ -18,4 +18,7 @@ def health(settings: Settings = Depends(get_settings)) -> dict[str, str | bool]:
         "visionReady": settings.vision_ready,
         "urlCaptureEnabled": settings.url_capture_enabled,
         "urlCaptureReady": settings.url_capture_ready,
+        "accessibilityEnabled": settings.url_accessibility_enabled,
+        "accessibilityReady": settings.accessibility_ready,
+        "pdfReady": settings.pdf_ready,
     }

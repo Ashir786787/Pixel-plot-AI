@@ -137,6 +137,28 @@ def test_groq_provider_rejects_invalid_finding_payload() -> None:
     asyncio.run(client.aclose())
 
 
+def test_groq_provider_drops_only_the_invalid_findings() -> None:
+    payload = {
+        "summary": "Summary",
+        "findings": [
+            VALID_PAYLOAD["findings"][0],
+            {"title": "Missing its category", "severity": "Low"},
+        ],
+    }
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, json=groq_response(json.dumps(payload)))
+    )
+    client = httpx.AsyncClient(transport=transport)
+    provider = GroqVisionProvider("test-key", "test-model", client=client)
+    result = run_analysis(provider)
+    asyncio.run(client.aclose())
+
+    assert len(result.findings) == 1
+    assert result.findings[0].category.value == "visual-hierarchy"
+    assert result.dropped_findings == 1
+    assert result.summary == "Summary"
+
+
 def test_mock_provider_covers_all_categories() -> None:
     result = asyncio.run(MockVisionProvider().analyze(IMAGE, "1440 x 900"))
     categories = {finding.category.value for finding in result.findings}

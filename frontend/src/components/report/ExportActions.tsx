@@ -4,28 +4,50 @@ import { IconDownload, IconLayers, IconTrash } from '@/components/ui/icons'
 interface ExportActionsProps {
   onDelete: () => void
   deleting?: boolean
+  onGenerateRedesign: () => void
+  onExportPdf: () => void
+  generatingRedesign?: boolean
+  exportingPdf?: boolean
+  hasRedesign?: boolean
 }
 
-export function ExportActions({ onDelete, deleting = false }: ExportActionsProps) {
+export function ExportActions({
+  onDelete,
+  deleting = false,
+  onGenerateRedesign,
+  onExportPdf,
+  generatingRedesign = false,
+  exportingPdf = false,
+  hasRedesign = false,
+}: ExportActionsProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
         variant="secondary"
         size="sm"
         icon={<IconLayers />}
-        disabled
-        title="Redesign specifications arrive in a later phase"
+        onClick={onGenerateRedesign}
+        disabled={generatingRedesign}
+        title={
+          hasRedesign
+            ? 'Regenerate the redesign specification with the model'
+            : 'Generate a redesign specification with the model'
+        }
       >
-        Generate redesign
+        {generatingRedesign
+          ? 'Generating…'
+          : hasRedesign
+            ? 'Regenerate redesign'
+            : 'Generate redesign'}
       </Button>
       <Button
         variant="secondary"
         size="sm"
         icon={<IconDownload />}
-        disabled
-        title="PDF export arrives in a later phase"
+        onClick={onExportPdf}
+        disabled={exportingPdf}
       >
-        Export PDF
+        {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
       </Button>
       <Button
         variant="danger"

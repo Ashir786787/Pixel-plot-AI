@@ -6,6 +6,8 @@ from enum import Enum
 
 from pydantic import Field
 
+from app.api.schemas.accessibility import AccessibilityAudit
+from app.api.schemas.design import CodeSuggestion, RedesignSpec
 from app.api.schemas.finding import ApiModel, CategoryScore, Finding
 
 
@@ -40,6 +42,9 @@ class AuditReport(AuditSummary):
     prompt_version: str
     category_scores: list[CategoryScore]
     findings: list[Finding]
+    accessibility: AccessibilityAudit | None = None
+    redesign: RedesignSpec | None = None
+    code_suggestions: list[CodeSuggestion] = Field(default_factory=list)
 
 
 class UrlCaptureRequest(ApiModel):

@@ -1,0 +1,113 @@
+{
+  "version": "1.0.0",
+  "reviewedAt": "2026-11-06",
+  "reviewer": "PixelPilot AI project author",
+  "description": "Five deterministic synthetic screenshots with deliberate, visible UI/UX defects. Labels were written from the generator source (evaluation/generate_cases.py), not from model output, and reviewed before the recorded run.",
+  "limitations": [
+    "Synthetic screenshots are not a substitute for real product captures.",
+    "The set is small and intentionally simple, so metrics describe this fixture only.",
+    "Matching is keyword-and-category based, not a human semantic judgement of every finding.",
+    "Screenshots cannot demonstrate keyboard, focus, hover, or responsive behaviour."
+  ],
+  "cases": [
+    {
+      "id": "low-contrast-helper",
+      "name": "Low-contrast helper copy",
+      "image": "low_contrast_helper.png",
+      "viewport": "1280 x 800",
+      "intent": "Helper text uses #E2E8F0 on a white card, and two identical primary buttons compete.",
+      "expected": [
+        {
+          "label": "Helper text has very low contrast on the card",
+          "category": "accessibility",
+          "severity": "High",
+          "keywords": ["contrast", "helper", "muted", "low contrast", "light grey", "gray"]
+        },
+        {
+          "label": "Two identical primary buttons compete for attention",
+          "category": "consistency",
+          "severity": "Medium",
+          "keywords": ["duplicate", "repeated", "identical", "same", "two primary", "both"]
+        }
+      ]
+    },
+    {
+      "id": "cramped-spacing",
+      "name": "Uneven card spacing",
+      "image": "cramped_spacing.png",
+      "viewport": "1280 x 800",
+      "intent": "Repeated project cards use uneven vertical gaps and inconsistent horizontal offsets, with a dense activity list.",
+      "expected": [
+        {
+          "label": "Repeated cards use an uneven spacing rhythm",
+          "category": "spacing-alignment",
+          "severity": "High",
+          "keywords": ["spacing", "gap", "uneven", "inconsistent", "padding", "alignment", "cramped"]
+        },
+        {
+          "label": "Dense activity list lacks grouping and hierarchy",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["group", "hierarchy", "dense", "section", "scan", "visual"]
+        }
+      ]
+    },
+    {
+      "id": "inconsistent-buttons",
+      "name": "Inconsistent button treatments",
+      "image": "inconsistent_buttons.png",
+      "viewport": "1280 x 800",
+      "intent": "Save, Cancel, and Delete use different radii, heights, fills, and borders; the destructive action sits beside the primary action.",
+      "expected": [
+        {
+          "label": "Buttons for comparable actions use different visual treatments",
+          "category": "consistency",
+          "severity": "High",
+          "keywords": ["button", "radius", "border", "inconsistent", "variant", "style", "treatment"]
+        },
+        {
+          "label": "Destructive action competes with the primary save action",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["destructive", "delete", "primary", "save", "compet", "hierarchy", "danger"]
+        }
+      ]
+    },
+    {
+      "id": "long-lines",
+      "name": "Unreadable line length",
+      "image": "long_lines.png",
+      "viewport": "1280 x 800",
+      "intent": "Body copy runs almost the full page width with no readable measure, and the inner heading is visually weak.",
+      "expected": [
+        {
+          "label": "Paragraph line length is too long to read comfortably",
+          "category": "typography-readability",
+          "severity": "High",
+          "keywords": ["line length", "measure", "long line", "readab", "characters", "scan", "typography", "width"]
+        }
+      ]
+    },
+    {
+      "id": "cluttered-navigation",
+      "name": "Cluttered navigation and CTAs",
+      "image": "cluttered_nav.png",
+      "viewport": "1280 x 800",
+      "intent": "Eight equal-weight navigation chips include marketing, account, and demo links, and three equally prominent calls to action compete below the headline.",
+      "expected": [
+        {
+          "label": "Navigation mixes too many equal-weight destinations",
+          "category": "usability-conversion",
+          "severity": "High",
+          "keywords": ["navigation", "nav", "too many", "clutter", "choice", "conversion", "cognitive", "link"]
+        },
+        {
+          "label": "Three primary calls to action compete for the next step",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "keywords": ["competing", "primary", "hierarchy", "emphasis", "call to action", "cta", "equal"]
+        }
+      ]
+    }
+  ]
+}

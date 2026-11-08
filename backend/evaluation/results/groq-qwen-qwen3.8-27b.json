@@ -1,0 +1,363 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-06T07:45:09Z",
+  "provider": "Groq vision",
+  "providerId": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "maxCompletionTokens": 2048,
+  "promptVersion": "audit-prompt-v1",
+  "manifest": "manifest.json",
+  "manifestVersion": "1.0.0",
+  "reviewedAt": "2026-11-06",
+  "aggregate": {
+    "cases": 5,
+    "expectedIssues": 9,
+    "matchedIssues": 4,
+    "issueRecall": 0.444,
+    "categoryRecall": 0.7,
+    "severityAgreement": 0.5,
+    "meanFindings": 4.4,
+    "meanLatencySeconds": 4.77,
+    "maxLatencySeconds": 10.28,
+    "meanWallSeconds": 177.453,
+    "maxWallSeconds": 356.31,
+    "unmatchedFindings": 18,
+    "failedCases": 0,
+    "schemaValidity": 1.0
+  },
+  "cases": [
+    {
+      "caseId": "low-contrast-helper",
+      "name": "Low-contrast helper copy",
+      "expectedIssues": 2,
+      "matchedIssues": 1,
+      "issueRecall": 0.5,
+      "categoryRecall": 0.5,
+      "severityAgreement": 0.0,
+      "findingCount": 4,
+      "unmatchedFindings": 3,
+      "latencySeconds": 3.666,
+      "matches": [
+        {
+          "label": "Helper text has very low contrast on the card",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Illegible text in Workspace activity card",
+          "expectedCategory": "accessibility",
+          "actualCategory": "accessibility",
+          "expectedSeverity": "High",
+          "actualSeverity": "Critical",
+          "severityMatch": false
+        },
+        {
+          "label": "Two identical primary buttons compete for attention",
+          "matched": false,
+          "expectedCategory": "consistency",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 4,
+      "wallSeconds": 88.471,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Illegible text in Workspace activity card",
+          "category": "accessibility",
+          "severity": "Critical",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Ambiguous duplicate primary actions",
+          "category": "usability-conversion",
+          "severity": "High",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Low contrast on 'Last updated' label",
+          "category": "typography-readability",
+          "severity": "Medium",
+          "priority": 36
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Excessive vertical whitespace",
+          "category": "spacing-alignment",
+          "severity": "Low",
+          "priority": 19
+        }
+      ]
+    },
+    {
+      "caseId": "cramped-spacing",
+      "name": "Uneven card spacing",
+      "expectedIssues": 2,
+      "matchedIssues": 2,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 0.5,
+      "findingCount": 5,
+      "unmatchedFindings": 3,
+      "latencySeconds": 10.284,
+      "matches": [
+        {
+          "label": "Repeated cards use an uneven spacing rhythm",
+          "matched": true,
+          "findingId": "fnd-eval-01",
+          "findingTitle": "Activity feed lacks visual grouping",
+          "expectedCategory": "spacing-alignment",
+          "actualCategory": "spacing-alignment",
+          "expectedSeverity": "High",
+          "actualSeverity": "Medium",
+          "severityMatch": false
+        },
+        {
+          "label": "Dense activity list lacks grouping and hierarchy",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Lack of visual hierarchy in project cards",
+          "expectedCategory": "visual-hierarchy",
+          "actualCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "actualSeverity": "Medium",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 5,
+      "wallSeconds": 294.324,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-02",
+          "title": "Ambiguous primary call to action",
+          "category": "usability-conversion",
+          "severity": "High",
+          "priority": 64
+        },
+        {
+          "id": "fnd-eval-00",
+          "title": "Lack of visual hierarchy in project cards",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Activity feed lacks visual grouping",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Low contrast on secondary text",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Inconsistent card alignment",
+          "category": "spacing-alignment",
+          "severity": "Low",
+          "priority": 14
+        }
+      ]
+    },
+    {
+      "caseId": "inconsistent-buttons",
+      "name": "Inconsistent button treatments",
+      "expectedIssues": 2,
+      "matchedIssues": 0,
+      "issueRecall": 0.0,
+      "categoryRecall": 0.5,
+      "severityAgreement": null,
+      "findingCount": 4,
+      "unmatchedFindings": 4,
+      "latencySeconds": 3.473,
+      "matches": [
+        {
+          "label": "Buttons for comparable actions use different visual treatments",
+          "matched": false,
+          "expectedCategory": "consistency",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Destructive action competes with the primary save action",
+          "matched": false,
+          "expectedCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 2,
+      "wallSeconds": 74.076,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Destructive action placed adjacent to primary action",
+          "category": "usability-conversion",
+          "severity": "High",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Ambiguous state of notification toggle",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Inconsistent visual grouping of form sections",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Low contrast for secondary navigation links",
+          "category": "accessibility",
+          "severity": "Low",
+          "priority": 24
+        }
+      ]
+    },
+    {
+      "caseId": "long-lines",
+      "name": "Unreadable line length",
+      "expectedIssues": 1,
+      "matchedIssues": 1,
+      "issueRecall": 1.0,
+      "categoryRecall": 1.0,
+      "severityAgreement": 1.0,
+      "findingCount": 5,
+      "unmatchedFindings": 4,
+      "latencySeconds": 3.15,
+      "matches": [
+        {
+          "label": "Paragraph line length is too long to read comfortably",
+          "matched": true,
+          "findingId": "fnd-eval-00",
+          "findingTitle": "Excessive line length (measure) for body copy",
+          "expectedCategory": "typography-readability",
+          "actualCategory": "typography-readability",
+          "expectedSeverity": "High",
+          "actualSeverity": "High",
+          "severityMatch": true
+        }
+      ],
+      "attempts": 2,
+      "wallSeconds": 74.082,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Excessive line length (measure) for body copy",
+          "category": "typography-readability",
+          "severity": "High",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Lack of a primary call-to-action (CTA) in the header",
+          "category": "usability-conversion",
+          "severity": "High",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Weak visual hierarchy in the hero section",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 38
+        },
+        {
+          "id": "fnd-eval-04",
+          "title": "Low contrast for secondary navigation links",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 29
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Inconsistent vertical rhythm and spacing",
+          "category": "spacing-alignment",
+          "severity": "Medium",
+          "priority": 19
+        }
+      ]
+    },
+    {
+      "caseId": "cluttered-navigation",
+      "name": "Cluttered navigation and CTAs",
+      "expectedIssues": 2,
+      "matchedIssues": 0,
+      "issueRecall": 0.0,
+      "categoryRecall": 0.5,
+      "severityAgreement": null,
+      "findingCount": 4,
+      "unmatchedFindings": 4,
+      "latencySeconds": 3.276,
+      "matches": [
+        {
+          "label": "Navigation mixes too many equal-weight destinations",
+          "matched": false,
+          "expectedCategory": "usability-conversion",
+          "expectedSeverity": "High",
+          "severityMatch": false
+        },
+        {
+          "label": "Three primary calls to action compete for the next step",
+          "matched": false,
+          "expectedCategory": "visual-hierarchy",
+          "expectedSeverity": "Medium",
+          "severityMatch": false
+        }
+      ],
+      "attempts": 6,
+      "wallSeconds": 356.314,
+      "droppedFindings": 0,
+      "schemaValid": true,
+      "findings": [
+        {
+          "id": "fnd-eval-00",
+          "title": "Navigation bar overflows viewport",
+          "category": "spacing-alignment",
+          "severity": "High",
+          "priority": 80
+        },
+        {
+          "id": "fnd-eval-01",
+          "title": "Excessive empty whitespace",
+          "category": "visual-hierarchy",
+          "severity": "Medium",
+          "priority": 60
+        },
+        {
+          "id": "fnd-eval-03",
+          "title": "Low contrast on secondary text",
+          "category": "accessibility",
+          "severity": "Medium",
+          "priority": 48
+        },
+        {
+          "id": "fnd-eval-02",
+          "title": "Inconsistent button styling",
+          "category": "consistency",
+          "severity": "Low",
+          "priority": 26
+        }
+      ]
+    }
+  ]
+}

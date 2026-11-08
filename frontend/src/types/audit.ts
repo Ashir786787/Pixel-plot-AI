@@ -40,6 +40,73 @@ export interface CategoryScore {
   findingCount: number
 }
 
+export interface AccessibilityNode {
+  target: string
+  html: string
+  summary?: string
+}
+
+export interface AccessibilityViolation {
+  id: string
+  impact: 'critical' | 'serious' | 'moderate' | 'minor'
+  help: string
+  description: string
+  helpUrl: string
+  wcag: string[]
+  nodeCount: number
+  nodes: AccessibilityNode[]
+}
+
+export interface AccessibilityAudit {
+  engine: string
+  status: 'complete' | 'unavailable' | string
+  score?: number
+  violationCount: number
+  nodeCount: number
+  criticalCount: number
+  seriousCount: number
+  moderateCount: number
+  minorCount: number
+  violations: AccessibilityViolation[]
+  error?: string
+}
+
+export interface RedesignToken {
+  name: string
+  value: string
+  usage: string
+}
+
+export interface RedesignChange {
+  area: string
+  issue: string
+  change: string
+  css?: string | null
+}
+
+export interface RedesignSpec {
+  concept: string
+  rationale: string
+  tokens: RedesignToken[]
+  changes: RedesignChange[]
+  componentNotes: string[]
+  steps: string[]
+  generatedAt: string
+  provider: string
+  model: string
+}
+
+export interface CodeSuggestion {
+  findingId: string
+  summary: string
+  css?: string | null
+  react?: string | null
+  notes: string[]
+  generatedAt: string
+  provider: string
+  model: string
+}
+
 export interface AuditSummary {
   id: string
   name: string
@@ -60,6 +127,9 @@ export interface AuditReport extends AuditSummary {
   promptVersion: string
   categoryScores: CategoryScore[]
   findings: Finding[]
+  accessibility?: AccessibilityAudit | null
+  redesign?: RedesignSpec | null
+  codeSuggestions?: CodeSuggestion[]
 }
 
 export const CATEGORIES: Category[] = [

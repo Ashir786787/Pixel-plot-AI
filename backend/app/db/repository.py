@@ -1,4 +1,4 @@
-"""SQLite persistence for audits and findings.
+"""SQLite persistence for audits, findings, and generated enrichments.
 
 The MVP uses the standard-library sqlite3 driver with an explicit repository
 class. Every operation opens a short-lived connection, which keeps the app
@@ -12,8 +12,11 @@ import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, TypeVar
 
+from pydantic import BaseModel
+
+from app.api.schemas.accessibility import AccessibilityAudit
 from app.api.schemas.audit import (
     AuditReport,
     AuditStatus,
@@ -21,6 +24,7 @@ from app.api.schemas.audit import (
     DashboardSummary,
     InputType,
 )
+from app.api.schemas.design import CodeSuggestion, RedesignSpec
 from app.api.schemas.finding import CategoryId, Finding, Severity
 from app.services.scoring import build_category_scores
 
@@ -40,7 +44,9 @@ CREATE TABLE IF NOT EXISTS audits (
     image_url TEXT NOT NULL,
     image_path TEXT NOT NULL,
     provider TEXT NOT NULL,
-    prompt_version TEXT NOT NULL
+    prompt_version TEXT NOT NULL,
+    accessibility TEXT,
+    redesign TEXT
 );
 
 CREATE TABLE IF NOT EXISTS findings (
@@ -61,9 +67,32 @@ CREATE TABLE IF NOT EXISTS findings (
     priority INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS code_suggestions (
+    audit_id TEXT NOT NULL REFERENCES audits(id) ON DELETE CASCADE,
+    finding_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    generated_at TEXT NOT NULL,
+    PRIMARY KEY (audit_id, finding_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_audits_created_at ON audits(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_findings_audit_id ON findings(audit_id, position);
 """
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+def _model_to_json(model: BaseModel) -> str:
+    return model.model_dump_json(by_alias=True)
+
+
+def _model_from_json(model_type: type[ModelT], raw: str) -> ModelT | None:
+    if not raw:
+        return None
+    try:
+        return model_type.model_validate_json(raw)
+    except ValueError:
+        return None
 
 
 class Database:
@@ -88,6 +117,14 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as connection:
             connection.executescript(SCHEMA)
+            # Older databases predate the enrichment columns; add them in place.
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(audits)")
+            }
+            if "accessibility" not in columns:
+                connection.execute("ALTER TABLE audits ADD COLUMN accessibility TEXT")
+            if "redesign" not in columns:
+                connection.execute("ALTER TABLE audits ADD COLUMN redesign TEXT")
 
     def save_report(self, report: AuditReport, image_path: str) -> None:
         with self.connect() as connection:
@@ -96,8 +133,9 @@ class Database:
                 INSERT INTO audits (
                     id, name, created_at, input_type, status, score,
                     finding_count, critical_count, summary, source_label,
-                    viewport, image_url, image_path, provider, prompt_version
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    viewport, image_url, image_path, provider, prompt_version,
+                    accessibility
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     report.id,
@@ -115,6 +153,7 @@ class Database:
                     image_path,
                     report.provider,
                     report.prompt_version,
+                    _model_to_json(report.accessibility) if report.accessibility else None,
                 ),
             )
             connection.executemany(
@@ -174,8 +213,21 @@ class Database:
                 "SELECT * FROM findings WHERE audit_id = ? ORDER BY position ASC",
                 (audit_id,),
             ).fetchall()
+            suggestion_rows = connection.execute(
+                "SELECT payload FROM code_suggestions WHERE audit_id = ? "
+                "ORDER BY generated_at ASC",
+                (audit_id,),
+            ).fetchall()
 
         findings = [self._row_to_finding(row) for row in finding_rows]
+        code_suggestions = [
+            suggestion
+            for suggestion in (
+                _model_from_json(CodeSuggestion, suggestion_row["payload"])
+                for suggestion_row in suggestion_rows
+            )
+            if suggestion is not None
+        ]
         return AuditReport(
             id=row["id"],
             name=row["name"],
@@ -193,7 +245,49 @@ class Database:
             prompt_version=row["prompt_version"],
             category_scores=build_category_scores(findings),
             findings=findings,
+            accessibility=_model_from_json(AccessibilityAudit, row["accessibility"]),
+            redesign=_model_from_json(RedesignSpec, row["redesign"]),
+            code_suggestions=code_suggestions,
         )
+
+    def get_image_filename(self, audit_id: str) -> str | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT image_path FROM audits WHERE id = ?", (audit_id,)
+            ).fetchone()
+        return row["image_path"] if row else None
+
+    def save_redesign(self, audit_id: str, redesign: RedesignSpec) -> bool:
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "UPDATE audits SET redesign = ? WHERE id = ?",
+                (_model_to_json(redesign), audit_id),
+            )
+        return cursor.rowcount > 0
+
+    def save_code_suggestion(self, audit_id: str, suggestion: CodeSuggestion) -> bool:
+        with self.connect() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM audits WHERE id = ?", (audit_id,)
+            ).fetchone()
+            if exists is None:
+                return False
+            connection.execute(
+                """
+                INSERT INTO code_suggestions (audit_id, finding_id, payload, generated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(audit_id, finding_id) DO UPDATE SET
+                    payload = excluded.payload,
+                    generated_at = excluded.generated_at
+                """,
+                (
+                    audit_id,
+                    suggestion.finding_id,
+                    _model_to_json(suggestion),
+                    suggestion.generated_at,
+                ),
+            )
+        return True
 
     def dashboard_summary(self) -> DashboardSummary:
         with self.connect() as connection:

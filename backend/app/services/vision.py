@@ -2,58 +2,51 @@
 
 Provider calls live behind this interface so the rest of the application does
 not depend on a specific vendor. `MockVisionProvider` makes the full product
-usable offline; `GroqVisionProvider` calls Groq's OpenAI-compatible endpoint.
+usable offline; the Groq and Gemini adapters share the JSON transport in
+`services/llm.py`.
 """
 
 from __future__ import annotations
 
-import base64
-import json
 import logging
-import re
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol
 
-import httpx
 from pydantic import ValidationError
 
 from app.api.schemas.finding import CategoryId, FindingBase, Severity, VisionResponse
 from app.core.config import Settings
 from app.services.image_processing import ProcessedImage
+from app.services.llm import (
+    GeminiJsonClient,
+    GroqJsonClient,
+    ImagePayload,
+    VisionConfigurationError,
+    VisionError,
+    VisionParseError,
+    VisionProviderError,
+    VisionRateLimitError,
+    VisionTimeoutError,
+    _extract_json_object,
+)
 from app.services.prompts import AUDIT_PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
 
 logger = logging.getLogger(__name__)
 
-GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
-
-
-class VisionError(Exception):
-    status_code = 502
-
-    def __init__(self, message: str, *, retry_after: int | None = None) -> None:
-        super().__init__(message)
-        self.message = message
-        self.retry_after = retry_after
-
-
-class VisionConfigurationError(VisionError):
-    status_code = 503
-
-
-class VisionTimeoutError(VisionError):
-    status_code = 504
-
-
-class VisionRateLimitError(VisionError):
-    status_code = 503
-
-
-class VisionProviderError(VisionError):
-    status_code = 502
-
-
-class VisionParseError(VisionError):
-    status_code = 502
+__all__ = [
+    "GeminiVisionProvider",
+    "GroqVisionProvider",
+    "MockVisionProvider",
+    "VisionAnalysis",
+    "VisionConfigurationError",
+    "VisionError",
+    "VisionParseError",
+    "VisionProvider",
+    "VisionProviderError",
+    "VisionRateLimitError",
+    "VisionTimeoutError",
+    "build_vision_provider",
+]
 
 
 @dataclass(frozen=True)
@@ -63,6 +56,7 @@ class VisionAnalysis:
     provider_name: str
     model: str
     prompt_version: str = AUDIT_PROMPT_VERSION
+    dropped_findings: int = 0
 
 
 class VisionProvider(Protocol):
@@ -72,47 +66,77 @@ class VisionProvider(Protocol):
     async def analyze(self, image: ProcessedImage, viewport: str) -> VisionAnalysis: ...
 
 
-def _extract_json_object(content: str) -> dict[str, Any]:
-    """Extract the JSON object from a model response, tolerating fences."""
-    text = content.strip()
-    if not text:
-        raise VisionParseError("The vision provider returned an empty response.")
+def _validation_details(exc: ValidationError) -> str:
+    return "; ".join(
+        f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+        for error in exc.errors()[:5]
+    )
 
-    fenced = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL)
-    if fenced:
-        text = fenced.group(1).strip()
 
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1 or end <= start:
-        raise VisionParseError(
-            "The vision provider did not return a JSON object. Try the audit again."
-        )
+def _validate_response(payload: dict) -> tuple[VisionResponse, int]:
+    """Validate the whole response, dropping only individually broken findings.
 
+    Language models occasionally omit a required field on one finding while the
+    rest of the response is usable. A single bad item should not discard a whole
+    audit, so invalid findings are dropped and counted. If every finding is
+    invalid (or the payload is not shaped like a response at all) the call still
+    fails with `VisionParseError`.
+    """
     try:
-        parsed = json.loads(text[start : end + 1])
-    except json.JSONDecodeError as exc:
-        raise VisionParseError(
-            f"The vision provider returned malformed JSON (line {exc.lineno}). "
-            "Try the audit again."
-        ) from exc
-
-    if not isinstance(parsed, dict):
-        raise VisionParseError("The vision provider returned JSON that is not an object.")
-    return parsed
-
-
-def _validate_response(payload: dict[str, Any]) -> VisionResponse:
-    try:
-        return VisionResponse.model_validate(payload)
+        return VisionResponse.model_validate(payload), 0
     except ValidationError as exc:
-        details = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-            for error in exc.errors()[:5]
-        )
+        details = _validation_details(exc)
+
+    raw_findings = payload.get("findings") if isinstance(payload, dict) else None
+    if not isinstance(raw_findings, list) or not raw_findings:
         raise VisionParseError(
             f"The vision provider returned findings that failed validation: {details}"
+        )
+
+    valid_findings: list[FindingBase] = []
+    for item in raw_findings:
+        try:
+            valid_findings.append(FindingBase.model_validate(item))
+        except ValidationError:
+            continue
+
+    if not valid_findings:
+        raise VisionParseError(
+            f"The vision provider returned findings that failed validation: {details}"
+        )
+
+    dropped = len(raw_findings) - len(valid_findings)
+    valid_findings = valid_findings[:40]
+    logger.warning(
+        "Dropped %d invalid finding(s) from the provider response: %s", dropped, details
+    )
+    summary = payload.get("summary", "")
+    if not isinstance(summary, str):
+        summary = ""
+    try:
+        validated = VisionResponse(summary=summary, findings=valid_findings)
+    except ValidationError as exc:
+        raise VisionParseError(
+            "The vision provider returned findings that failed validation: "
+            f"{_validation_details(exc)}"
         ) from exc
+    return validated, dropped
+
+
+def _to_analysis(
+    payload: dict,
+    *,
+    provider_name: str,
+    model: str,
+) -> VisionAnalysis:
+    validated, dropped = _validate_response(payload)
+    return VisionAnalysis(
+        summary=validated.summary,
+        findings=validated.findings,
+        provider_name=provider_name,
+        model=model,
+        dropped_findings=dropped,
+    )
 
 
 class MockVisionProvider:
@@ -267,112 +291,59 @@ class GroqVisionProvider:
         *,
         timeout_seconds: float = 75.0,
         max_completion_tokens: int = 4096,
-        client: httpx.AsyncClient | None = None,
+        client=None,
     ) -> None:
-        if not api_key:
-            raise VisionConfigurationError(
-                "GROQ_API_KEY is not configured. Set it in backend/.env or use "
-                "VISION_PROVIDER=mock for offline development."
-            )
-        self._api_key = api_key
         self.model = model
-        self._timeout = timeout_seconds
-        self._max_tokens = max_completion_tokens
-        self._client = client
+        self._client = GroqJsonClient(
+            api_key,
+            model,
+            timeout_seconds=timeout_seconds,
+            max_completion_tokens=max_completion_tokens,
+            client=client,
+        )
 
     async def analyze(self, image: ProcessedImage, viewport: str) -> VisionAnalysis:
-        encoded = base64.b64encode(image.data).decode("ascii")
-        payload = {
-            "model": self.model,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": build_user_prompt(viewport),
-                        },
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"data:{image.mime_type};base64,{encoded}",
-                            },
-                        },
-                    ],
-                },
-            ],
-            "temperature": 0.2,
-            "max_completion_tokens": self._max_tokens,
-            "top_p": 1,
-            "stream": False,
-            "response_format": {"type": "json_object"},
-        }
-        headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "Content-Type": "application/json",
-        }
+        payload = await self._client.complete_json(
+            system_prompt=SYSTEM_PROMPT,
+            user_text=build_user_prompt(viewport),
+            image=ImagePayload(data=image.data, mime_type=image.mime_type),
+        )
+        return _to_analysis(
+            payload,
+            provider_name=self.provider_name,
+            model=self.model,
+        )
 
-        try:
-            if self._client is not None:
-                response = await self._client.post(GROQ_ENDPOINT, json=payload, headers=headers)
-            else:
-                async with httpx.AsyncClient(
-                    timeout=httpx.Timeout(self._timeout)
-                ) as client:
-                    response = await client.post(GROQ_ENDPOINT, json=payload, headers=headers)
-        except httpx.TimeoutException as exc:
-            raise VisionTimeoutError(
-                "The vision model took too long to respond. Try again with a smaller screenshot."
-            ) from exc
-        except httpx.HTTPError as exc:
-            logger.warning("Groq request failed: %s", exc)
-            raise VisionProviderError(
-                "Could not reach the vision provider. Check the backend network connection."
-            ) from exc
 
-        if response.status_code in {401, 403}:
-            raise VisionConfigurationError(
-                "The vision provider rejected the API key. Check GROQ_API_KEY in backend/.env."
-            )
-        if response.status_code == 429:
-            retry_after = response.headers.get("retry-after")
-            raise VisionRateLimitError(
-                "The vision provider rate limit was reached. Wait a moment and retry.",
-                retry_after=int(retry_after) if retry_after and retry_after.isdigit() else 30,
-            )
-        if response.status_code >= 500:
-            raise VisionProviderError(
-                "The vision provider is temporarily unavailable. Try again shortly."
-            )
-        if response.status_code >= 400:
-            detail = ""
-            try:
-                body = response.json()
-                detail = str(body.get("error", {}).get("message", ""))[:300]
-            except (ValueError, AttributeError):
-                detail = response.text[:300]
-            message = f"The vision provider rejected the request (HTTP {response.status_code})."
-            if detail:
-                message = f"{message} {detail}"
-            raise VisionProviderError(message)
+class GeminiVisionProvider:
+    provider_name = "Google Gemini vision"
 
-        try:
-            body = response.json()
-            content = body["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise VisionParseError(
-                "The vision provider returned an unexpected response shape."
-            ) from exc
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        *,
+        timeout_seconds: float = 75.0,
+        max_completion_tokens: int = 4096,
+        client=None,
+    ) -> None:
+        self.model = model
+        self._client = GeminiJsonClient(
+            api_key,
+            model,
+            timeout_seconds=timeout_seconds,
+            max_completion_tokens=max_completion_tokens,
+            client=client,
+        )
 
-        if not isinstance(content, str):
-            raise VisionParseError("The vision provider returned empty content.")
-
-        parsed = _extract_json_object(content)
-        validated = _validate_response(parsed)
-        return VisionAnalysis(
-            summary=validated.summary,
-            findings=validated.findings,
+    async def analyze(self, image: ProcessedImage, viewport: str) -> VisionAnalysis:
+        payload = await self._client.complete_json(
+            system_prompt=SYSTEM_PROMPT,
+            user_text=build_user_prompt(viewport),
+            image=ImagePayload(data=image.data, mime_type=image.mime_type),
+        )
+        return _to_analysis(
+            payload,
             provider_name=self.provider_name,
             model=self.model,
         )
@@ -390,9 +361,12 @@ def build_vision_provider(settings: Settings) -> VisionProvider:
             max_completion_tokens=settings.max_completion_tokens,
         )
     if provider == "gemini":
-        raise VisionConfigurationError(
-            "The Gemini adapter is not implemented yet. Use VISION_PROVIDER=mock or groq."
+        return GeminiVisionProvider(
+            settings.gemini_api_key,
+            settings.gemini_vision_model,
+            timeout_seconds=settings.vision_timeout_seconds,
+            max_completion_tokens=settings.max_completion_tokens,
         )
     raise VisionConfigurationError(
-        f"Unknown VISION_PROVIDER {provider!r}. Use 'mock' or 'groq'."
+        f"Unknown VISION_PROVIDER {provider!r}. Use 'mock', 'groq', or 'gemini'."
     )
