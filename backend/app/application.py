@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import audits, health
+from app.api.routes import audits, findings, health
 from app.core.config import Settings, settings as default_settings
 from app.db.repository import Database
 from app.services.assistant import DesignAssistant
@@ -67,6 +67,7 @@ def create_app(
     )
     app.include_router(health.router, prefix="/api", tags=["health"])
     app.include_router(audits.router, prefix="/api", tags=["audits"])
+    app.include_router(findings.router, prefix="/api", tags=["findings"])
 
     logger.info(
         "PixelPilot API ready (provider=%s, model=%s, database=%s)",

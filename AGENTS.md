@@ -18,7 +18,7 @@ in SQLite, and returns a report to the React frontend.
 ## Commands
 
 ```powershell
-# Backend tests (85 currently, including one real Chromium capture)
+# Backend tests (129 currently, including one real Chromium capture)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
@@ -48,18 +48,26 @@ backend/app/
   core/config.py        .env loading + Settings (keys, limits, paths)
   api/deps.py           FastAPI dependencies (settings, database, provider, capturer)
   api/routes/health.py  GET /api/health
-  api/routes/audits.py  upload, URL capture, list, summary, detail, delete
+  api/routes/audits.py  upload, URL capture, list, summary, detail, delete,
+                        redesign, per-finding code, PDF export
+  api/routes/findings.py PATCH review status/note for one finding
   api/schemas/          Pydantic request/response contracts (camelCase)
   db/repository.py      SQLite schema + repository methods
   services/
     image_processing.py PNG/JPEG validation, EXIF, alpha flatten, resize
-    prompts.py           versioned audit prompt
-    vision.py            provider protocol, Groq adapter, offline mock
+    prompts.py           versioned audit/redesign/code prompts
+    llm.py               shared Groq + Gemini JSON transport
+    vision.py            vision provider protocol, adapters, offline mock
     scoring.py           priority, category scores, dedupe, ranking
     storage.py           UUID image storage and safe deletion
     audit.py             report assembly from a validated provider response
     url_guard.py         SSRF validation (scheme, DNS, address, port)
     url_capture.py       Playwright capture, guard routing, error mapping
+    accessibility.py     vendored axe-core injection and bounded summary
+    assistant.py         redesign specs and per-finding code suggestions
+    report_export.py     ReportLab PDF rendering
+    vendor/axe.min.js    vendored axe-core 4.10.2 bundle + license
+  evaluation/            fixture generator, metrics, harness, recorded runs
 ```
 
 ## Important conventions
@@ -72,8 +80,10 @@ backend/app/
 3. **Validate model output, never trust it.** All provider findings pass through
    Pydantic (`FindingBase` / `VisionResponse`). Invalid coordinates are dropped
    rather than failing an entire audit. Unknown category labels are normalised.
-4. **Keep the prompt versioned.** Bump `AUDIT_PROMPT_VERSION` in
-   `services/prompts.py` when changing instructions; stored audits record it.
+4. **Keep the prompts versioned.** `services/prompts.py` exports
+   `AUDIT_PROMPT_VERSION`, `REDESIGN_PROMPT_VERSION`, and `CODE_PROMPT_VERSION`.
+   Bump the relevant version when changing instructions; stored audits record
+   the audit prompt version.
 5. **Do not use `mockData.ts` in `services/api.ts`.** The frontend talks to the
    real API. The backend's `MockVisionProvider` is the offline fallback.
 6. **Scoring is heuristic.** Priority is
@@ -100,10 +110,26 @@ backend/app/
     `URL_CAPTURE_ALLOW_PRIVATE` test escape hatch. Use a fresh browser per
     capture and keep JavaScript isolated from the host.
 11. **Do not add new dependencies casually.** `httpx`, `Pillow`,
-    `python-dotenv`, `python-multipart`, `playwright`, `pytest`, and Pydantic are
-    already installed. SQLite uses the standard library. URL capture also needs
-    the Chromium binary from `playwright install chromium`; a missing binary is
-    reported as a 503, not a crash.
+    `python-dotenv`, `python-multipart`, `playwright`, `pytest`, `reportlab`, and
+    Pydantic are already installed. SQLite uses the standard library. URL capture
+    also needs the Chromium binary from `playwright install chromium`; a missing
+    binary is reported as a 503, not a crash.
+12. **Accessibility results are supplementary.** axe-core only runs on URL
+    captures, covers WCAG A/AA rules, and returns a bounded summary. Export the
+    engine version with the report, keep the score heuristic, and never claim
+    WCAG compliance or that screenshots prove semantic accessibility.
+13. **Generated content is untrusted.** Redesign specs, code suggestions, and
+    PDF text are validated and escaped before rendering. Never execute generated
+    code; show it for review. The PDF export escapes all dynamic text because
+    ReportLab paragraphs parse a small XML dialect.
+14. **Enrichments are on demand and persisted per audit.** Redesign lives on the
+    audit row; code suggestions live in `code_suggestions` keyed by
+    `(audit_id, finding_id)`. A missing stored screenshot returns 409 rather than
+    silently generating from nothing.
+15. **Review state is per finding.** Findings default to `open`; `resolved` and
+    `ignored` are excluded from the dashboard's open/critical counts, while
+    `acknowledged` still counts as open work. A status-only PATCH keeps the
+    existing note; send `note: ""` to clear it.
 
 ## Environment defaults
 
@@ -112,34 +138,40 @@ backend/app/
 ```env
 VISION_PROVIDER=mock
 GROQ_VISION_MODEL=qwen/qwen3.8-27b
+GEMINI_VISION_MODEL=gemini-2.5-flash
 DATABASE_URL=sqlite:///./pixelpilot.db
 MAX_UPLOAD_MB=8
 URL_CAPTURE_ENABLED=true
 URL_CAPTURE_ALLOWED_PORTS=80,443
 URL_CAPTURE_ALLOW_PRIVATE=false
+URL_ACCESSIBILITY_ENABLED=true
 ```
 
 The mock provider makes the full app testable without a key. For live model
-calls set `VISION_PROVIDER=groq` and `GROQ_API_KEY=...`. The Groq model ID was
-verified against Groq's vision docs; recheck it if calls start failing.
-URL capture needs Chromium installed in the backend environment. Set
-`URL_CAPTURE_ALLOW_PRIVATE=true` only for local integration tests; production
-deployments should keep it false and add network egress rules.
+calls set `VISION_PROVIDER=groq` and `GROQ_API_KEY=...`, or
+`VISION_PROVIDER=gemini` and `GEMINI_API_KEY=...`. The Groq model ID was verified
+against Groq's vision docs; recheck it if calls start failing. URL capture needs
+Chromium installed in the backend environment. Set `URL_CAPTURE_ALLOW_PRIVATE=true`
+only for local integration tests; production deployments should keep it false
+and add network egress rules. PDF export needs `reportlab`; a missing package is
+reported as 503 by the export route.
 
 ## Current phase and next work
 
 Completed: screenshot upload and guarded public-URL capture -> vision ->
-validated findings -> scoring -> SQLite history -> report UI, plus delete and
-dashboard summary. SSRF protections cover the initial URL, redirects, and every
+validated findings -> scoring -> SQLite history -> report UI, plus browser-derived
+axe-core checks, on-demand redesign specs, per-finding CSS/React suggestions,
+PDF export, Groq and Gemini adapters, and a small evaluation harness with
+recorded results. SSRF protections cover the initial URL, redirects, and every
 browser request; the test suite includes a real Chromium capture.
 
-Not built yet:
+Still open:
 
-1. axe-core/browser-derived accessibility checks.
-2. Redesign specifications and per-finding CSS/React suggestions.
-3. PDF export.
-4. Gemini provider adapter.
-5. Human-reviewed evaluation set and metrics.
+1. A larger, human-reviewed evaluation set (the committed fixture is five
+   synthetic screenshots) with precision and actionability ratings.
+2. Frontend automated tests; authentication, multi-user ownership, and
+   deployment hardening; token-cost tracking.
+3. Presentation deck, demo script, and final report under `docs/`.
 
-When adding these, keep the same vertical-slice approach: schema -> service ->
+Keep the same vertical-slice approach when adding these: schema -> service ->
 tested route -> frontend state -> documentation.

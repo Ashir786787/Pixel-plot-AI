@@ -20,6 +20,7 @@ interface FindingListProps {
   auditId: string
   codeSuggestions?: CodeSuggestion[]
   onSuggestion: (suggestion: CodeSuggestion) => void
+  onReview: (finding: Finding) => void
 }
 
 export function FindingList({
@@ -27,6 +28,7 @@ export function FindingList({
   auditId,
   codeSuggestions = [],
   onSuggestion,
+  onReview,
 }: FindingListProps) {
   const [filter, setFilter] = useState<Filter>('All')
 
@@ -87,6 +89,7 @@ export function FindingList({
               auditId={auditId}
               suggestion={suggestions.get(finding.id)}
               onSuggestion={onSuggestion}
+              onReview={onReview}
             />
           ))}
         </div>

@@ -21,7 +21,7 @@ import {
   getAudit,
   resolveAssetUrl,
 } from '@/services/api'
-import type { AuditReport, CodeSuggestion } from '@/types/audit'
+import type { AuditReport, CodeSuggestion, Finding } from '@/types/audit'
 
 export function AuditReportPage() {
   const { auditId = '' } = useParams()
@@ -121,6 +121,18 @@ export function AuditReportPage() {
     })
   }
 
+  function handleReview(updated: Finding) {
+    setReport((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        findings: current.findings.map((finding) =>
+          finding.id === updated.id ? updated : finding,
+        ),
+      }
+    })
+  }
+
   if (errorMessage) {
     return (
       <div className="mx-auto max-w-lg py-16">
@@ -202,6 +214,7 @@ export function AuditReportPage() {
               auditId={report.id}
               codeSuggestions={report.codeSuggestions}
               onSuggestion={handleSuggestion}
+              onReview={handleReview}
             />
           </div>
           <RedesignPanel

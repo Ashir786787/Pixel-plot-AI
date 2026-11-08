@@ -27,7 +27,7 @@ from reportlab.platypus import (
 )
 
 from app.api.schemas.audit import AuditReport
-from app.api.schemas.finding import Severity
+from app.api.schemas.finding import ReviewStatus, Severity
 
 NAVY = colors.HexColor("#142542")
 BLUE = colors.HexColor("#2563EB")
@@ -337,6 +337,11 @@ def _finding_blocks(report: AuditReport, styles: dict[str, ParagraphStyle]) -> l
                 styles["small"],
             ),
         ]
+        if finding.review_status is not ReviewStatus.OPEN:
+            review = f"Review status: {finding.review_status.value.title()}"
+            if finding.review_note:
+                review += f" - {_text(finding.review_note, 500)}"
+            block.append(Paragraph(review, styles["small"]))
         if finding.implementation:
             block.append(Paragraph(_multiline(finding.implementation, 1200), styles["code"]))
         if finding.limitations:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator, TypeVar
 
@@ -25,7 +26,7 @@ from app.api.schemas.audit import (
     InputType,
 )
 from app.api.schemas.design import CodeSuggestion, RedesignSpec
-from app.api.schemas.finding import CategoryId, Finding, Severity
+from app.api.schemas.finding import CategoryId, Finding, ReviewStatus, Severity
 from app.services.scoring import build_category_scores
 
 SCHEMA = """
@@ -64,7 +65,10 @@ CREATE TABLE IF NOT EXISTS findings (
     implementation TEXT,
     coordinates TEXT,
     limitations TEXT,
-    priority INTEGER NOT NULL
+    priority INTEGER NOT NULL,
+    review_status TEXT NOT NULL DEFAULT 'open',
+    review_note TEXT,
+    reviewed_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS code_suggestions (
@@ -80,6 +84,10 @@ CREATE INDEX IF NOT EXISTS idx_findings_audit_id ON findings(audit_id, position)
 """
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _model_to_json(model: BaseModel) -> str:
@@ -125,6 +133,19 @@ class Database:
                 connection.execute("ALTER TABLE audits ADD COLUMN accessibility TEXT")
             if "redesign" not in columns:
                 connection.execute("ALTER TABLE audits ADD COLUMN redesign TEXT")
+
+            finding_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(findings)")
+            }
+            if "review_status" not in finding_columns:
+                connection.execute(
+                    "ALTER TABLE findings ADD COLUMN review_status TEXT "
+                    "NOT NULL DEFAULT 'open'"
+                )
+            if "review_note" not in finding_columns:
+                connection.execute("ALTER TABLE findings ADD COLUMN review_note TEXT")
+            if "reviewed_at" not in finding_columns:
+                connection.execute("ALTER TABLE findings ADD COLUMN reviewed_at TEXT")
 
     def save_report(self, report: AuditReport, image_path: str) -> None:
         with self.connect() as connection:
@@ -289,25 +310,69 @@ class Database:
             )
         return True
 
+    def update_finding_review(
+        self,
+        finding_id: str,
+        status: ReviewStatus,
+        note: str | None = None,
+        *,
+        update_note: bool = False,
+    ) -> Finding | None:
+        """Update one finding's review state and return the stored finding.
+
+        A status-only PATCH keeps the existing note; pass ``update_note=True``
+        (with `note=None`) to clear it.
+        """
+        reviewed_at = _now_iso()
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE findings
+                SET review_status = ?,
+                    review_note = CASE WHEN ? THEN ? ELSE review_note END,
+                    reviewed_at = ?
+                WHERE id = ?
+                """,
+                (status.value, 1 if update_note else 0, note, reviewed_at, finding_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM findings WHERE id = ?", (finding_id,)
+            ).fetchone()
+        return self._row_to_finding(row) if row is not None else None
+
     def dashboard_summary(self) -> DashboardSummary:
         with self.connect() as connection:
-            row = connection.execute(
+            audit_row = connection.execute(
                 """
                 SELECT
                     COUNT(*) AS total_audits,
                     COALESCE(ROUND(AVG(CASE WHEN status = 'completed' THEN score END)), 0)
-                        AS average_score,
-                    COALESCE(SUM(finding_count), 0) AS open_findings,
-                    COALESCE(SUM(critical_count), 0) AS critical_findings
+                        AS average_score
                 FROM audits
+                """
+            ).fetchone()
+            finding_row = connection.execute(
+                """
+                SELECT
+                    COALESCE(SUM(
+                        CASE WHEN review_status NOT IN ('resolved', 'ignored')
+                        THEN 1 ELSE 0 END
+                    ), 0) AS open_findings,
+                    COALESCE(SUM(
+                        CASE WHEN review_status NOT IN ('resolved', 'ignored')
+                        AND severity = 'Critical' THEN 1 ELSE 0 END
+                    ), 0) AS critical_findings
+                FROM findings
                 """
             ).fetchone()
 
         return DashboardSummary(
-            total_audits=int(row["total_audits"]),
-            average_score=int(row["average_score"]),
-            open_findings=int(row["open_findings"]),
-            critical_findings=int(row["critical_findings"]),
+            total_audits=int(audit_row["total_audits"]),
+            average_score=int(audit_row["average_score"]),
+            open_findings=int(finding_row["open_findings"]),
+            critical_findings=int(finding_row["critical_findings"]),
         )
 
     def delete_report(self, audit_id: str) -> str | None:
@@ -356,4 +421,7 @@ class Database:
             coordinates=coordinates,
             limitations=row["limitations"],
             priority=row["priority"],
+            review_status=ReviewStatus(row["review_status"] or ReviewStatus.OPEN.value),
+            review_note=row["review_note"],
+            reviewed_at=row["reviewed_at"],
         )

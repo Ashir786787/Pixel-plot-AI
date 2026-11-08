@@ -10,6 +10,7 @@ export type CategoryId =
 
 export type AuditStatus = 'completed' | 'processing' | 'failed'
 export type InputType = 'screenshot' | 'url'
+export type ReviewStatus = 'open' | 'acknowledged' | 'resolved' | 'ignored'
 
 export interface Category {
   id: CategoryId
@@ -31,6 +32,9 @@ export interface Finding {
   coordinates?: { x: number; y: number; width: number; height: number }
   limitations?: string
   priority?: number
+  reviewStatus?: ReviewStatus
+  reviewNote?: string
+  reviewedAt?: string
 }
 
 export interface CategoryScore {

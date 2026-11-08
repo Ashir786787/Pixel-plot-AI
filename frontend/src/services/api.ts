@@ -2,7 +2,9 @@ import type {
   AuditReport,
   AuditSummary,
   CodeSuggestion,
+  Finding,
   RedesignSpec,
+  ReviewStatus,
 } from '@/types/audit'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(
@@ -162,6 +164,22 @@ export async function generateCodeSuggestion(
     `/api/audits/${encodeURIComponent(auditId)}/findings/${encodeURIComponent(findingId)}/code`,
     { method: 'POST' },
     180_000,
+  )
+}
+
+export async function updateFindingReview(
+  findingId: string,
+  status: ReviewStatus,
+  note?: string,
+): Promise<Finding> {
+  return request<Finding>(
+    `/api/findings/${encodeURIComponent(findingId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(note === undefined ? { status } : { status, note }),
+    },
+    15_000,
   )
 }
 

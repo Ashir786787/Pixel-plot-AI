@@ -23,7 +23,7 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 | Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
 | PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
 | Evaluation | Five-case reviewed synthetic fixture, metric harness, recorded results |
-| Tests | 122 backend tests passing; frontend build and lint clean |
+| Tests | 129 backend tests passing; frontend build and lint clean |
 
 ### What works end to end
 
@@ -57,6 +57,10 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
   and a provider/model record. Results are validated and persisted.
 - Per-finding CSS/React implementation suggestions generated on demand, with
   copy buttons in the report and persistence against the finding.
+- Per-finding review state (`open`, `acknowledged`, `resolved`, `ignored`) with
+  an optional note, persisted through `PATCH /api/findings/{finding_id}`.
+  Resolved and ignored findings are excluded from the dashboard's open and
+  critical finding counts.
 - PDF export that includes the summary, score breakdown, findings, accessibility
   summary, redesign specification, and generated code suggestions.
 - Frontend loading, progress, retry, empty, not-found, and backend-unavailable
@@ -65,10 +69,9 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 
 ### Not built yet / future work
 
-- `PATCH /api/findings/{finding_id}` review/resolution state; the API plan
-  reserves it, but the product currently has no per-finding review workflow.
 - Real-product evaluation set with multiple human reviewers, precision, and
   actionability ratings. The committed fixture is synthetic and small.
+- Frontend automated tests and a clean-setup CI workflow.
 - Authentication, multi-user ownership, deployment hardening, and a managed
   database. The current persistence layer is single-user SQLite by design.
 - Cost tracking against a billing plan. The app records provider/model and
@@ -130,7 +133,8 @@ Key API endpoints: `GET /api/health`, `POST /api/audits/upload`,
 `POST /api/audits/url`, `GET /api/audits`, `GET /api/audits/summary`,
 `GET /api/audits/{id}`, `DELETE /api/audits/{id}`,
 `POST /api/audits/{id}/redesign`,
-`POST /api/audits/{id}/findings/{finding_id}/code`, and
+`POST /api/audits/{id}/findings/{finding_id}/code`,
+`PATCH /api/findings/{finding_id}`, and
 `GET /api/audits/{id}/export`.
 
 The enrichment and export endpoints work on a stored audit:
@@ -139,6 +143,9 @@ The enrichment and export endpoints work on a stored audit:
   specification.
 - `POST /api/audits/{id}/findings/{finding_id}/code` generates and persists a
   CSS/React suggestion for one finding.
+- `PATCH /api/findings/{finding_id}` sets `reviewStatus`, an optional
+  `reviewNote`, and a server-generated `reviewedAt`; the updated finding is
+  returned.
 - `GET /api/audits/{id}/export` returns a PDF attachment built from the stored
   report and any generated enrichments.
 
@@ -472,7 +479,7 @@ Build only the folders needed for the current phase. The structure is a target a
 | `POST /api/audits/url` | Capture and audit a permitted public URL. | Phase 2 / guarded |
 | `POST /api/audits/{audit_id}/redesign` | Generate and persist a redesign specification. | Phase 2 |
 | `POST /api/audits/{audit_id}/findings/{finding_id}/code` | Generate and persist a CSS/React fix for one finding. | Phase 2 |
-| `PATCH /api/findings/{finding_id}` | Update review/resolution state. | Future work |
+| `PATCH /api/findings/{finding_id}` | Update review/resolution state. | Implemented |
 | `GET /api/audits/{audit_id}/export` | Export a PDF report with stored enrichments. | Phase 2 |
 
 ---

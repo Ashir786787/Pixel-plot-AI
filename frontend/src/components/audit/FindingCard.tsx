@@ -10,24 +10,74 @@ import {
   IconShield,
   IconSparkles,
 } from '@/components/ui/icons'
-import { ApiError, generateCodeSuggestion } from '@/services/api'
+import { ApiError, generateCodeSuggestion, updateFindingReview } from '@/services/api'
 import { categoryLabel, severityStyles } from '@/utils/formatters'
-import { priorityScore, type CodeSuggestion, type Finding } from '@/types/audit'
+import {
+  priorityScore,
+  type CodeSuggestion,
+  type Finding,
+  type ReviewStatus,
+} from '@/types/audit'
 import { cn } from '@/utils/cn'
+
+const reviewStyles: Record<
+  ReviewStatus,
+  { label: string; badge: string; dot: string }
+> = {
+  open: { label: 'Open', badge: 'bg-canvas text-ink-soft', dot: 'bg-ink-faint' },
+  acknowledged: {
+    label: 'Acknowledged',
+    badge: 'bg-brand-50 text-brand-600',
+    dot: 'bg-brand',
+  },
+  resolved: { label: 'Resolved', badge: 'bg-low-soft text-low', dot: 'bg-low' },
+  ignored: { label: 'Ignored', badge: 'bg-line-soft text-ink-soft', dot: 'bg-ink-faint' },
+}
+
+const reviewOptions: ReviewStatus[] = ['open', 'acknowledged', 'resolved', 'ignored']
 
 interface FindingCardProps {
   finding: Finding
   auditId: string
   suggestion?: CodeSuggestion
   onSuggestion: (suggestion: CodeSuggestion) => void
+  onReview: (finding: Finding) => void
 }
 
-export function FindingCard({ finding, auditId, suggestion, onSuggestion }: FindingCardProps) {
+export function FindingCard({
+  finding,
+  auditId,
+  suggestion,
+  onSuggestion,
+  onReview,
+}: FindingCardProps) {
   const [open, setOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   const [error, setError] = useState<string>()
+  const [reviewError, setReviewError] = useState<string>()
   const style = severityStyles[finding.severity]
   const priority = priorityScore(finding)
+  const reviewStatus = finding.reviewStatus ?? 'open'
+  const review = reviewStyles[reviewStatus]
+
+  async function handleReview(nextStatus: ReviewStatus) {
+    if (reviewing || nextStatus === reviewStatus) return
+    setReviewing(true)
+    setReviewError(undefined)
+    try {
+      const updated = await updateFindingReview(finding.id, nextStatus)
+      onReview(updated)
+    } catch (caught) {
+      setReviewError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'The review status could not be updated. Try again.',
+      )
+    } finally {
+      setReviewing(false)
+    }
+  }
 
   async function handleGenerate() {
     if (generating) return
@@ -54,6 +104,9 @@ export function FindingCard({ finding, auditId, suggestion, onSuggestion }: Find
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={style.badge} dot={style.dot}>
               {finding.severity}
+            </Badge>
+            <Badge className={review.badge} dot={review.dot}>
+              {review.label}
             </Badge>
             <span className="text-xs font-medium text-ink-soft">
               {categoryLabel(finding.category)}
@@ -87,6 +140,38 @@ export function FindingCard({ finding, auditId, suggestion, onSuggestion }: Find
             <Metric label="Confidence" value={finding.confidence} />
             <Metric label="Reach" value={finding.reach} />
           </div>
+
+          <div className="rounded-lg border border-line bg-surface p-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+              <span className="text-brand">
+                <IconCheck />
+              </span>
+              Review status
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {reviewOptions.map((option) => (
+                <Button
+                  key={option}
+                  size="sm"
+                  variant={reviewStatus === option ? 'primary' : 'secondary'}
+                  disabled={reviewing}
+                  onClick={() => handleReview(option)}
+                >
+                  {reviewStyles[option].label}
+                </Button>
+              ))}
+            </div>
+            {finding.reviewNote ? (
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft">{finding.reviewNote}</p>
+            ) : null}
+            {reviewError ? (
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-critical">
+                <IconAlert className="mt-0.5 shrink-0 text-sm" />
+                {reviewError}
+              </p>
+            ) : null}
+          </div>
+
           {finding.implementation ? (
             <Section icon={<IconCode />} label="Quick implementation hint">
               <code className="mt-1 block overflow-x-auto rounded-lg bg-navy px-3 py-2 text-xs text-brand-100">

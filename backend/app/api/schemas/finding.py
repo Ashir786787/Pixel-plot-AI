@@ -37,6 +37,19 @@ class Severity(str, Enum):
     LOW = "Low"
 
 
+class ReviewStatus(str, Enum):
+    """Review/resolution state for a finding.
+
+    `resolved` and `ignored` items are excluded from the dashboard's open
+    finding counts; `acknowledged` is still considered open work.
+    """
+
+    OPEN = "open"
+    ACKNOWLEDGED = "acknowledged"
+    RESOLVED = "resolved"
+    IGNORED = "ignored"
+
+
 CATEGORY_LABELS: dict[CategoryId, str] = {
     CategoryId.VISUAL_HIERARCHY: "Visual Hierarchy",
     CategoryId.SPACING_ALIGNMENT: "Spacing & Alignment",
@@ -165,6 +178,16 @@ class FindingBase(ApiModel):
 class Finding(FindingBase):
     id: str
     priority: int = Field(ge=0, le=100)
+    review_status: ReviewStatus = ReviewStatus.OPEN
+    review_note: str | None = Field(default=None, max_length=1000)
+    reviewed_at: str | None = None
+
+
+class FindingReviewUpdate(ApiModel):
+    """Body for `PATCH /api/findings/{finding_id}`."""
+
+    status: ReviewStatus
+    note: str | None = Field(default=None, max_length=1000)
 
 
 class CategoryScore(ApiModel):
