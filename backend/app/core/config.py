@@ -29,6 +29,15 @@ def _cors_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
+def _cors_origin_regex() -> str:
+    # Vite may pick a different port when 5173 is busy. Allow local dev origins
+    # on any port without opening the API to arbitrary remote origins.
+    return os.getenv(
+        "CORS_ORIGIN_REGEX",
+        r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$",
+    )
+
+
 def _env_int(name: str, default: int) -> int:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
@@ -103,6 +112,7 @@ class Settings:
     version: str = "1.0.0"
     environment: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     cors_origins: list[str] = field(default_factory=_cors_origins)
+    cors_origin_regex: str = field(default_factory=_cors_origin_regex)
 
     # Vision provider. "mock" works fully offline; "groq" requires an API key.
     vision_provider: str = field(

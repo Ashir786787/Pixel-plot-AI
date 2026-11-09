@@ -73,7 +73,7 @@ multi-user billing.
 | 3. Scoring and persistence | Priority formula, category breakdown, SQLite, history. | 6-8 | Yes. Deterministic scoring, migrations, dashboard aggregates. |
 | 4. URL capture and checks | Playwright, viewport capture, URL safety, basic checks. | 9-11 | Yes. Guard on every request, live Chromium test, axe-core. |
 | 5. Differentiators | Redesign, code suggestion, PDF export. | 12-15 | Yes, all three, plus review state. |
-| 6. QA and submission | Test set, issue review, docs, demo and presentation. | 16-20 | 130 automated tests, 16-case evaluation set, docs; frontend tests, CI, and rendered slides remain. |
+| 6. QA and submission | Test set, issue review, docs, demo and presentation. | 16-20 | 133 automated tests, 16-case evaluation set, docs; frontend tests, CI, and rendered slides remain. |
 
 The 20-day baseline assumed 2-4 focused hours on most days. URL safety and free
 tier rate limits were the two largest sources of extra work.
@@ -111,7 +111,7 @@ tier rate limits were the two largest sources of extra work.
 |---|---|---|
 | Working source code | GitHub `Ashir786787/Pixel-plot-AI` | Complete. |
 | Responsive frontend | `frontend/` | Complete; lint and build clean. |
-| FastAPI backend | `backend/` | Complete; 130 tests. |
+| FastAPI backend | `backend/` | Complete; 133 tests. |
 | Documented scoring and schema | `README.md`, `docs/api-contract.md`, `docs/architecture.md` | Complete. |
 | SQLite history | `backend/pixelpilot.db` (runtime) | Complete. |
 | Tests and evaluation notes | `backend/tests/`, `backend/evaluation/` | Complete for the documented scope. |

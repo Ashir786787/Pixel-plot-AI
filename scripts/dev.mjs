@@ -8,6 +8,7 @@
 
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,6 +21,14 @@ const python = join(
   ...(isWindows ? ['Scripts', 'python.exe'] : ['bin', 'python']),
 )
 const frontendModules = join(root, 'frontend', 'node_modules')
+
+const API_HOST = '127.0.0.1'
+const API_PORT = 8000
+const API_URL = `http://${API_HOST}:${API_PORT}`
+const API_HEALTH_URL = `${API_URL}/api/health`
+const UI_HOST = 'localhost'
+const UI_PORT = 5173
+const UI_URL = `http://${UI_HOST}:${UI_PORT}`
 
 const runBackend = !process.argv.includes('--frontend-only')
 const runFrontend = !process.argv.includes('--backend-only')
@@ -79,36 +88,121 @@ function start(label, command, args, options = {}) {
   children.push(child)
 }
 
-if (runBackend) {
-  console.log('Starting PixelPilot API on http://127.0.0.1:8000 ...')
-  start('API', python, [
-    '-m',
-    'uvicorn',
-    'app.main:app',
-    '--reload',
-    '--reload-dir',
-    'backend',
-    '--app-dir',
-    'backend',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '8000',
-  ])
-}
-
-if (runFrontend) {
-  console.log('Starting the React app on http://localhost:5173 ...')
-  if (isWindows) {
-    start('React app', 'cmd.exe', ['/d', '/s', '/c', 'npm --prefix frontend run dev'], {
-      windowsVerbatimArguments: true,
-    })
-  } else {
-    start('React app', 'npm', ['--prefix', 'frontend', 'run', 'dev'])
+/** Return the health payload when a PixelPilot API answers, otherwise null. */
+async function probeApi() {
+  try {
+    const response = await fetch(API_HEALTH_URL, { signal: AbortSignal.timeout(1500) })
+    if (!response.ok) return null
+    const body = await response.json()
+    return body?.service === 'PixelPilot AI' ? body : null
+  } catch {
+    return null
   }
 }
 
-if (runBackend && runFrontend) {
-  console.log('\nBoth services are starting. Open http://localhost:5173 once Vite is ready.')
-  console.log('Press Ctrl+C to stop both.\n')
+/** Whether something (not necessarily PixelPilot) is listening on the port. */
+function portInUse(port, host = API_HOST) {
+  return new Promise((resolve) => {
+    const socket = connect({ port, host })
+    socket.setTimeout(800)
+    socket.once('connect', () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once('timeout', () => {
+      socket.destroy()
+      resolve(false)
+    })
+    socket.once('error', () => {
+      socket.destroy()
+      resolve(false)
+    })
+  })
 }
+
+async function waitForApi(timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const health = await probeApi()
+    if (health) {
+      console.log(
+        `API is ready: ${API_HEALTH_URL} (provider=${health.visionProvider}, model=${health.visionModel})`,
+      )
+      return true
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  console.warn(
+    `\nThe API did not become ready within ${Math.round(timeoutMs / 1000)}s.\n` +
+      'Check the log above for a Python error (missing key, port conflict, or dependency).',
+  )
+  return false
+}
+
+async function main() {
+  let backendAlreadyRunning = false
+
+  if (runBackend) {
+    const existing = await probeApi()
+    if (existing) {
+      backendAlreadyRunning = true
+      console.log(
+        `PixelPilot API is already running on ${API_URL} ` +
+          `(provider=${existing.visionProvider}, model=${existing.visionModel}). Reusing it.`,
+      )
+    } else if (await portInUse(API_PORT)) {
+      console.error(
+        `Port ${API_PORT} is already in use by another process.\n` +
+          `Stop it, or run the API elsewhere with: uvicorn app.main:app --port 8001 ` +
+          `(then start the UI with VITE_API_PROXY_TARGET=http://127.0.0.1:8001).`,
+      )
+      process.exit(1)
+    }
+  }
+
+  if (runBackend && !backendAlreadyRunning) {
+    console.log(`Starting PixelPilot API on ${API_URL} ...`)
+    start('API', python, [
+      '-m',
+      'uvicorn',
+      'app.main:app',
+      '--reload',
+      '--reload-dir',
+      'backend',
+      '--app-dir',
+      'backend',
+      '--host',
+      API_HOST,
+      '--port',
+      String(API_PORT),
+    ])
+  }
+
+  if (runFrontend) {
+    console.log(`Starting the React app on ${UI_URL} ...`)
+    if (isWindows) {
+      start('React app', 'cmd.exe', ['/d', '/s', '/c', 'npm --prefix frontend run dev'], {
+        windowsVerbatimArguments: true,
+      })
+    } else {
+      start('React app', 'npm', ['--prefix', 'frontend', 'run', 'dev'])
+    }
+  }
+
+  if (runBackend && runFrontend) {
+    console.log(`\nOpen ${UI_URL} once Vite is ready.`)
+    console.log(`The UI proxies /api to ${API_URL}, so keep both processes running.`)
+    console.log('Press Ctrl+C to stop both.\n')
+  } else if (runFrontend) {
+    console.log(`\nOpen ${UI_URL}. Press Ctrl+C to stop.\n`)
+  }
+
+  if (runBackend && !backendAlreadyRunning) {
+    await waitForApi()
+  }
+}
+
+main().catch((error) => {
+  console.error(error)
+  stop(1)
+})

@@ -153,7 +153,7 @@ credited to a finding about crowded navigation.
 
 ### Slide 14 - Engineering quality
 
-- 130 backend tests across 14 modules.
+- 133 backend tests across 14 modules.
 - Real Chromium capture test included.
 - Frontend lint and TypeScript build clean.
 - Deterministic mock provider makes the whole app testable offline.

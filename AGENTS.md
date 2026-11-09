@@ -18,10 +18,14 @@ in SQLite, and returns a report to the React frontend.
 ## Commands
 
 ```powershell
-# Run the API and the React app together from the repository root
-npm run dev
+# Root commands (work from the repository root)
+npm install     # also installs the frontend dependencies
+npm run dev     # API + React app together
+npm test        # backend test suite
+npm run lint    # frontend lint
+npm run build   # frontend production build
 
-# Backend tests (130 currently, including one real Chromium capture)
+# Backend tests directly (133 currently, including one real Chromium capture)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
@@ -84,6 +88,12 @@ backend/app/
     vendor/axe.min.js    vendored axe-core 4.10.2 bundle + license
   evaluation/            fixture generator, manifests, metrics, harness, live smoke, recorded runs
 ```
+
+The React app requests `/api/...` on its own origin; the Vite dev and preview
+servers proxy those calls to `http://127.0.0.1:8000`, so the browser never
+depends on CORS or on how `localhost` resolves. Set `VITE_API_PROXY_TARGET` to
+change the proxy target, or `VITE_API_BASE_URL` only when the UI is served from
+a different origin than the API.
 
 ## Important conventions
 

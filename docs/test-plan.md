@@ -7,11 +7,11 @@ about gaps: there is no frontend unit-test suite and no CI pipeline yet.
 ## 1. How to run the checks
 
 ```powershell
-# Backend: 130 tests
+# Backend: 133 tests
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
-# Backend with a real Chromium capture (included in the 130)
+# Backend with a real Chromium capture (included in the 133)
 .\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe -m pytest -q tests\test_url_capture_live.py
 
@@ -34,7 +34,7 @@ No test calls a paid model API by default.
 | `test_enrichments_api.py` | 14 | Redesign generation/persistence, code upsert, unknown audit/finding 404s, missing screenshot 409, provider error mapping, PDF attachment and content, health capabilities, schema migration. |
 | `test_evaluation.py` | 11 | Manifest images/labels for both synthetic and real sets, category-and-keyword matching, one-match-per-issue, wrong-category misses, aggregate math, end-to-end mock run, markdown limitations, missing image rejection, deterministic fixtures, provider tuning isolation. |
 | `test_findings_api.py` | 7 | Review-state persistence, status-only note preservation, resolved/ignored leaving dashboard counts, reopening, unknown finding 404, invalid status and overlong note 422. |
-| `test_health.py` | 2 | Health payload, cross-platform filename sanitisation. |
+| `test_health.py` | 5 | Health payload, cross-platform filename sanitisation, and CORS for local dev origins (any port), remote-origin rejection, and PATCH preflight. |
 | `test_image_processing.py` | 10 | PNG flattening, JPEG preservation, aspect-ratio resize, non-image/format/tiny/empty rejection, byte and pixel limits, filename sanitisation. |
 | `test_llm.py` | 7 | Gemini image request shape, fenced JSON tolerance, error mapping, missing content, missing key, timeout mapping, adapter selection. |
 | `test_schemas.py` | 6 | Category/severity normalisation, unknown category rejection, metric bounds, dropped coordinates, list-to-text joining, camelCase contract. |
@@ -43,7 +43,7 @@ No test calls a paid model API by default.
 | `test_url_capture_live.py` | 2 | Real Chromium capture of a local page and default blocking of private targets. |
 | `test_url_guard.py` | 18 | Public URL normalisation, port handling, localhost/private/reserved/mixed DNS rejection, scheme and credential rejection, control characters, DNS failure, test-only private escape hatch. |
 | `test_vision.py` | 11 | JSON fence extraction, Groq request/response shape, missing key, 401, rate limit, 5xx, invalid finding payload, partial finding drop, mock category coverage, provider factory validation. |
-| **Total** | **130** | |
+| **Total** | **133** | |
 
 ## 3. What the tests guarantee
 
@@ -191,7 +191,7 @@ silently dropped.
 
 ## 7. Release checklist
 
-- [ ] `pytest -q` reports 130 passed.
+- [ ] `pytest -q` reports 133 passed.
 - [ ] `npm run lint` and `npm run build` are clean.
 - [ ] `evaluation\live_smoke.py` passes against the running API.
 - [ ] `.env` is not committed; `VISION_PROVIDER` is intentional.

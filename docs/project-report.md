@@ -337,7 +337,7 @@ inflated by a provider outage. It exhausted three rate-limit retries after
 
 ## 8. Testing and quality
 
-- **130 backend tests** cover upload validation, image processing, schemas,
+- **133 backend tests** cover upload validation, image processing, schemas,
   scoring, provider transport, URL guard, live Chromium capture, accessibility
   summarisation, persistence, enrichments, PDF export, review state, and the
   evaluation harness.
@@ -386,7 +386,7 @@ See `docs/test-plan.md` for the per-module breakdown and the manual checklist.
 
 PixelPilot AI delivers a complete vertical slice: validated input, guarded
 capture, a swappable vision provider, strict output validation, deterministic
-scoring, persistence, enrichments, review state, and export, with 130 backend
+scoring, persistence, enrichments, review state, and export, with 133 backend
 tests and an honest evaluation harness. Its main weakness is evaluation depth,
 not missing plumbing. The project demonstrates that a GenAI feature is most
 credible when the model is one component inside a validated, testable system,

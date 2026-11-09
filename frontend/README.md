@@ -12,8 +12,10 @@ npm run preview  # preview the production build
 npm run lint     # run oxlint
 ```
 
-The API base URL defaults to `http://localhost:8000` and can be overridden with
-`VITE_API_BASE_URL` in `.env.local` (see `.env.example`).
+The dev and preview servers proxy `/api` to `http://127.0.0.1:8000`, so the app
+uses same-origin requests during development. Only set `VITE_API_BASE_URL` in
+`.env.local` when the UI is served from a different origin than the API; set
+`VITE_API_PROXY_TARGET` to change the proxy target (see `.env.example`).
 
 ## Structure
 

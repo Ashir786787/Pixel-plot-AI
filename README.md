@@ -23,7 +23,7 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 | Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
 | PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
 | Evaluation | 16 reviewed cases: five synthetic fixtures plus eleven dated real-page snapshots, metric harness, recorded results |
-| Tests | 130 backend tests passing; frontend build and lint clean; live HTTP smoke script and recorded 51/51 run |
+| Tests | 133 backend tests passing; frontend build and lint clean; live HTTP smoke script and recorded 51/51 run |
 
 ### What works end to end
 
@@ -83,17 +83,23 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 
 **Run everything from the repository root**
 
-After installing the backend and frontend dependencies once (below), one
-command starts both services:
-
 ```powershell
+npm install            # installs the frontend dependencies too
 npm run dev            # API on http://127.0.0.1:8000 + UI on http://localhost:5173
-npm run dev:backend    # API only
-npm run dev:frontend   # UI only
+npm test               # backend test suite (133 tests)
+npm run lint           # frontend lint
+npm run build          # production build in frontend/dist
+npm run preview        # preview the production build
 ```
 
+The first run also needs the backend virtualenv and a `.env` file; see
+**Backend** below. `npm run dev:backend` and `npm run dev:frontend` start one
+side only.
+
 Press `Ctrl+C` to stop both. The launcher uses `backend/.venv` and the Vite
-project in `frontend/`; it adds no npm dependencies.
+project in `frontend/`; it adds no npm dependencies. The React app calls `/api`
+on its own origin and Vite proxies those requests to `http://127.0.0.1:8000`,
+so CORS and hostname differences cannot break the connection.
 
 **Backend**
 
@@ -128,21 +134,39 @@ SQLite data is stored in `backend/pixelpilot.db`; screenshots are stored in
 **Frontend**
 
 ```bash
-cd frontend
+npm run dev:frontend          # http://localhost:5173 (root command)
+# or, from frontend/
 npm install
-copy .env.example .env.local  # optional; defaults to http://localhost:8000
-npm run dev                   # http://localhost:5173
+npm run dev
 ```
+
+The dev server proxies `/api` to `http://127.0.0.1:8000`, so no frontend `.env`
+file is required. Only set `VITE_API_BASE_URL` in `frontend/.env.local` when the
+UI is served from a different origin than the API (for example a static host).
+Use `VITE_API_PROXY_TARGET` to point the dev proxy at a different backend port.
+
+**Troubleshooting**
+
+If the dashboard says *Could not reach the PixelPilot backend*:
+
+1. Make sure both processes are running - start them together with
+   `npm run dev` from the repository root.
+2. Open `http://127.0.0.1:8000/api/health` in a browser. It should return JSON
+   with `"status": "ok"`.
+3. If port 8000 is busy, stop the other process. The launcher prints which
+   port it is using and refuses to start on a conflict.
+4. Check the terminal for Python errors (missing key, missing dependency, or
+   Chromium not installed). The launcher waits for the API and reports when it
+   is ready.
 
 **Checks**
 
-```bash
-cd backend
-.venv\Scripts\python.exe -m pytest -q
+From the repository root:
 
-cd ../frontend
-npm run lint
-npm run build
+```powershell
+npm test        # backend: 133 pytest tests
+npm run lint    # frontend: oxlint
+npm run build   # frontend: TypeScript + Vite production build
 ```
 
 ### Documentation
@@ -150,7 +174,7 @@ npm run build
 - [`docs/project-plan.md`](docs/project-plan.md) - scope, milestones, decisions, and delivery status.
 - [`docs/architecture.md`](docs/architecture.md) - components, request flows, data model, security, and error mapping.
 - [`docs/api-contract.md`](docs/api-contract.md) - every endpoint, camelCase schemas, enums, and curl examples.
-- [`docs/test-plan.md`](docs/test-plan.md) - 130-test breakdown, manual checklist, and known gaps.
+- [`docs/test-plan.md`](docs/test-plan.md) - 133-test breakdown, manual checklist, and known gaps.
 - [`docs/project-report.md`](docs/project-report.md) - final written report with evaluation results and limitations.
 - [`docs/presentation-outline.md`](docs/presentation-outline.md) - slide plan, demo script, and backup plan.
 - [`sample-data/README.md`](sample-data/README.md) - dataset structure and the real-screenshot labelling workflow.
