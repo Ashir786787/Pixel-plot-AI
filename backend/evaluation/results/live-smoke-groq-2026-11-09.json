@@ -1,0 +1,310 @@
+{
+  "recordedAt": "2026-11-09",
+  "server": "http://127.0.0.1:8123/api",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "fixture": "evaluation/cases/cluttered_nav.png",
+  "capturedUrl": "https://example.com",
+  "paceSeconds": 75,
+  "checksPassed": 51,
+  "checksTotal": 51,
+  "failures": [],
+  "checks": [
+    {
+      "check": "health reports ok",
+      "ok": true,
+      "detail": {
+        "status": "ok",
+        "service": "PixelPilot AI",
+        "version": "1.0.0",
+        "environment": "development",
+        "visionProvider": "groq",
+        "visionModel": "qwen/qwen3.8-27b",
+        "visionReady": true,
+        "urlCaptureEnabled": true,
+        "urlCaptureReady": true,
+        "accessibilityEnabled": true,
+        "accessibilityReady": true,
+        "pdfReady": true
+      }
+    },
+    {
+      "check": "vision provider ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "accessibility available",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "check": "upload returns 201",
+      "ok": true,
+      "detail": 201
+    },
+    {
+      "check": "upload provider identified",
+      "ok": true,
+      "detail": "Groq vision (qwen/qwen3.8-27b)"
+    },
+    {
+      "check": "upload input type screenshot",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "upload has findings",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "check": "upload has six category scores",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "finding ids unique",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "finding payload camelCase",
+      "ok": true,
+      "detail": [
+        "category",
+        "confidence",
+        "coordinates",
+        "evidence",
+        "id",
+        "impact",
+        "implementation",
+        "limitations",
+        "priority",
+        "reach",
+        "recommendation",
+        "reviewStatus",
+        "severity",
+        "title"
+      ]
+    },
+    {
+      "check": "stored screenshot served",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "report retrievable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "report round-trips",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "audit appears in history",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "summary counts the audit",
+      "ok": true,
+      "detail": {
+        "totalAudits": 1,
+        "averageScore": 95,
+        "openFindings": 4,
+        "criticalFindings": 0
+      }
+    },
+    {
+      "check": "redesign returns 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "redesign has concept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "redesign has tokens or changes",
+      "ok": true,
+      "detail": {
+        "tokens": 6,
+        "changes": 4
+      }
+    },
+    {
+      "check": "redesign has model",
+      "ok": true,
+      "detail": "qwen/qwen3.8-27b"
+    },
+    {
+      "check": "redesign persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "code suggestion returns 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "code suggests css or react",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "code links finding",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "code has summary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "code suggestion persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "review patch returns 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "review status saved",
+      "ok": true,
+      "detail": "acknowledged"
+    },
+    {
+      "check": "review note saved",
+      "ok": true,
+      "detail": "Smoke test note"
+    },
+    {
+      "check": "reviewedAt set",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "status-only patch keeps note",
+      "ok": true,
+      "detail": "Smoke test note"
+    },
+    {
+      "check": "empty note clears note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "summary reflects open findings",
+      "ok": true,
+      "detail": {
+        "totalAudits": 1,
+        "averageScore": 95,
+        "openFindings": 4,
+        "criticalFindings": 0
+      }
+    },
+    {
+      "check": "unknown finding returns 404",
+      "ok": true,
+      "detail": 404
+    },
+    {
+      "check": "pdf export returns 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "pdf content type",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "pdf is attachment",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "pdf magic bytes",
+      "ok": true,
+      "detail": 11478
+    },
+    {
+      "check": "pdf is non-trivial",
+      "ok": true,
+      "detail": 11478
+    },
+    {
+      "check": "url capture returns 201",
+      "ok": true,
+      "detail": 201
+    },
+    {
+      "check": "url input type",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "accessibility attached",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "accessibility engine axe-core",
+      "ok": true,
+      "detail": "axe-core 4.10.2"
+    },
+    {
+      "check": "accessibility status complete",
+      "ok": true,
+      "detail": "complete"
+    },
+    {
+      "check": "accessibility score present",
+      "ok": true,
+      "detail": 100
+    },
+    {
+      "check": "private URL blocked with 400",
+      "ok": true,
+      "detail": 400
+    },
+    {
+      "check": "blocked URL has detail",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "delete aud-18b9 returns 204",
+      "ok": true,
+      "detail": 204
+    },
+    {
+      "check": "deleted aud-18b9 returns 404",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "delete aud-6bfc returns 204",
+      "ok": true,
+      "detail": 204
+    },
+    {
+      "check": "deleted aud-6bfc returns 404",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "deleted screenshot no longer served",
+      "ok": true,
+      "detail": 404
+    }
+  ]
+}

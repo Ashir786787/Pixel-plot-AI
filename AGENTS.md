@@ -18,6 +18,9 @@ in SQLite, and returns a report to the React frontend.
 ## Commands
 
 ```powershell
+# Run the API and the React app together from the repository root
+npm run dev
+
 # Backend tests (130 currently, including one real Chromium capture)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
@@ -42,6 +45,11 @@ cd backend
 .\.venv\Scripts\python.exe evaluation\run_eval.py `
   --provider mock --manifest evaluation\cases\real\manifest.json `
   --name mock-real-captures
+
+# Live HTTP smoke test of a running server (upload, enrichments, review,
+# PDF, URL capture, SSRF, deletion); waits out provider rate limits
+cd backend
+.\.venv\Scripts\python.exe evaluation\live_smoke.py --pace 70
 ```
 
 Always run both the backend tests and the frontend build/lint after changes.
@@ -74,7 +82,7 @@ backend/app/
     assistant.py         redesign specs and per-finding code suggestions
     report_export.py     ReportLab PDF rendering
     vendor/axe.min.js    vendored axe-core 4.10.2 bundle + license
-  evaluation/            fixture generator, manifests, metrics, harness, recorded runs
+  evaluation/            fixture generator, manifests, metrics, harness, live smoke, recorded runs
 ```
 
 ## Important conventions
@@ -171,7 +179,8 @@ axe-core checks, on-demand redesign specs, per-finding CSS/React suggestions,
 PDF export, Groq and Gemini adapters, and a 16-case evaluation harness with
 recorded results, including a recorded five-case live real-page subset. SSRF
 protections cover the initial URL, redirects, and every browser request; the
-test suite includes a real Chromium capture.
+test suite includes a real Chromium capture. `evaluation/live_smoke.py` exercises
+the running Groq-backed server over HTTP; the recorded run passed 51/51 checks.
 
 Still open:
 

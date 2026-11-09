@@ -150,6 +150,14 @@ cd backend
 | Real labels | Every case has a source, viewport, evidence, and at least one visually observable issue. |
 | Result files | JSON and Markdown written without keys, prompts, or raw screenshots. |
 | Limitations | Markdown states fixture provenance, single reviewer, and no precision/actionability claim. |
+| Live smoke test | `evaluation/live_smoke.py` passes against a running server with the configured provider. |
+
+The pytest suite mocks the provider at the HTTP boundary. The live smoke test
+covers the real network and browser path end to end: upload, report retrieval,
+history, redesign, code suggestion, review PATCH, PDF export, URL capture with
+axe-core, SSRF rejection, and deletion. It removes the audits it creates.
+The recorded run on 2026-11-09 passed **51/51 checks** with Groq; the result is
+`backend/evaluation/results/live-smoke-groq-2026-11-09.json`.
 
 Recorded synthetic live metrics must match
 `backend/evaluation/results/groq-qwen-qwen3.8-27b.md`: 5/5 completed, issue
@@ -185,6 +193,7 @@ silently dropped.
 
 - [ ] `pytest -q` reports 130 passed.
 - [ ] `npm run lint` and `npm run build` are clean.
+- [ ] `evaluation\live_smoke.py` passes against the running API.
 - [ ] `.env` is not committed; `VISION_PROVIDER` is intentional.
 - [ ] `URL_CAPTURE_ALLOW_PRIVATE` is false outside local integration tests.
 - [ ] Recorded evaluation results match the README and `docs/project-report.md`.

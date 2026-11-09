@@ -342,6 +342,11 @@ inflated by a provider outage. It exhausted three rate-limit retries after
   summarisation, persistence, enrichments, PDF export, review state, and the
   evaluation harness.
 - **Frontend:** `npm run lint` and `npm run build` (TypeScript + Vite) are clean.
+- **Live smoke:** `evaluation/live_smoke.py` passed 51/51 HTTP checks against the
+  Groq-backed server, covering upload, report retrieval, history, redesign, code
+  suggestion, review PATCH, PDF export, URL capture with axe-core, SSRF
+  rejection, and cleanup. See
+  `backend/evaluation/results/live-smoke-groq-2026-11-09.json`.
 - **Not covered:** frontend unit tests, CI, load/concurrency, authentication,
   and token-cost accounting.
 
@@ -408,6 +413,9 @@ cd backend
 .\.venv\Scripts\python.exe evaluation\run_eval.py `
   --provider groq --min-retry-wait 70 --max-retry-wait 90 `
   --transient-retries 2 --delay 20 --max-completion-tokens 2048
+
+# Live HTTP smoke test of the running API (start uvicorn first)
+.\.venv\Scripts\python.exe evaluation\live_smoke.py --pace 70
 ```
 
 ## Appendix B - Metric definitions

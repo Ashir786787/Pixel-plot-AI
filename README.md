@@ -23,7 +23,7 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 | Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
 | PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
 | Evaluation | 16 reviewed cases: five synthetic fixtures plus eleven dated real-page snapshots, metric harness, recorded results |
-| Tests | 130 backend tests passing; frontend build and lint clean |
+| Tests | 130 backend tests passing; frontend build and lint clean; live HTTP smoke script and recorded 51/51 run |
 
 ### What works end to end
 
@@ -80,6 +80,20 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
   latency, not token cost.
 
 ### Getting started
+
+**Run everything from the repository root**
+
+After installing the backend and frontend dependencies once (below), one
+command starts both services:
+
+```powershell
+npm run dev            # API on http://127.0.0.1:8000 + UI on http://localhost:5173
+npm run dev:backend    # API only
+npm run dev:frontend   # UI only
+```
+
+Press `Ctrl+C` to stop both. The launcher uses `backend/.venv` and the Vite
+project in `frontend/`; it adds no npm dependencies.
 
 **Backend**
 
@@ -596,16 +610,17 @@ Keep a saved report and screenshot ready as a backup if the live model call fail
 
 ## 17. Deliverables Checklist
 
-- [ ] Working source code in GitHub.
-- [ ] Responsive React frontend and FastAPI backend.
-- [ ] Image upload to validated AI report flow.
-- [ ] Documented scoring method and output schema.
-- [ ] SQLite audit history.
-- [ ] Tests and human-reviewed evaluation notes.
-- [ ] README with installation, environment variables and run commands.
-- [ ] Architecture diagram and API endpoint documentation.
-- [ ] Project report, presentation slides and demo script.
-- [ ] Known limitations and future enhancements section.
+- [x] Working source code in GitHub.
+- [x] Responsive React frontend and FastAPI backend.
+- [x] Image upload to validated AI report flow.
+- [x] Documented scoring method and output schema.
+- [x] SQLite audit history.
+- [x] Tests and human-reviewed evaluation notes.
+- [x] README with installation, environment variables and run commands.
+- [x] Architecture diagram and API endpoint documentation.
+- [x] Project report and demo script.
+- [ ] Rendered presentation deck (`docs/presentation-outline.md` is the slide plan).
+- [x] Known limitations and future enhancements section.
 
 ---
 

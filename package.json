@@ -1,0 +1,11 @@
+{
+  "name": "pixelpilot-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PixelPilot AI - start the FastAPI backend and React frontend from the repository root",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "node scripts/dev.mjs --backend-only",
+    "dev:frontend": "node scripts/dev.mjs --frontend-only"
+  }
+}

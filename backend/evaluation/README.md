@@ -107,6 +107,29 @@ Useful flags: `--retries` (rate-limit retries per case), `--transient-retries`
 less of a tokens-per-minute budget), `--name` (output filename), and
 `--output-dir`.
 
+## Live end-to-end smoke test
+
+`live_smoke.py` drives a running API over real HTTP with the configured
+provider. It covers the vertical slice that pytest mocks: upload, validated
+report retrieval, history and dashboard counts, redesign, per-finding code
+suggestion, review-state PATCH, PDF export, URL capture with axe-core,
+private-URL rejection, and deletion. It removes the audits it creates.
+
+```powershell
+# terminal 1
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+
+# terminal 2
+.\.venv\Scripts\python.exe evaluation\live_smoke.py
+```
+
+The script waits and retries on provider rate limits, so a full free-tier Groq
+run takes several minutes. On that tier, add `--pace 70` to space the four
+image requests out and avoid most 429 responses. To check the harness itself
+without spending quota, start the server with `VISION_PROVIDER=mock`.
+`--base-url`, `--fixture`, `--url`, `--result`, and `--pdf-output` are optional.
+The script exits non-zero if any check fails.
+
 ## Recorded runs
 
 ### Mock provider (deterministic regression baseline)
@@ -154,6 +177,24 @@ See `results/groq-real-captures-subset.md`. The subset was chosen to fit the fre
 tier, not as a held-out split. Keyword matching can still credit a related but
 different observation, so treat recall as agreement with these labels rather
 than strict correctness.
+
+### Live end-to-end smoke test (recorded 2026-11-09)
+
+`live_smoke.py --pace 75` ran against a local server configured for Groq
+`qwen/qwen3.8-27b` and passed all 51 checks.
+
+- Upload of `cluttered_nav.png` returned a validated report (score 95, four
+  findings), the stored screenshot was served, and the audit appeared in
+  history and the dashboard summary.
+- Redesign and per-finding code suggestions completed and persisted. Review
+  state changes (status, note retention, and clearing) were verified.
+- PDF export returned an 11.5 KB attachment with the correct content type.
+- URL capture of `https://example.com` ran axe-core 4.10.2 (status complete,
+  heuristic score 100, no violations) and produced its own report.
+- A loopback URL was rejected with 400, and both audits were deleted together
+  with their upload files.
+- The run needed three rate-limit waits and one transient retry, all handled by
+  the script. Result: `results/live-smoke-groq-2026-11-09.json`.
 
 The Groq free tier used for this project advertises 7,000 input tokens per
 minute. A 1280x800 screenshot plus the audit prompt is roughly 2,000-3,000
