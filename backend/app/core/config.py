@@ -25,13 +25,13 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 def _cors_origins() -> list[str]:
-    raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    raw = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
 def _cors_origin_regex() -> str:
-    # Vite may pick a different port when 5173 is busy. Allow local dev origins
-    # on any port without opening the API to arbitrary remote origins.
+    # Allow local dev origins on any port (Vite port changes, preview builds,
+    # or a different local setup) without opening the API to remote origins.
     return os.getenv(
         "CORS_ORIGIN_REGEX",
         r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$",

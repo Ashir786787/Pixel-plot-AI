@@ -28,9 +28,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      port: 3000,
+      strictPort: true,
       proxy,
     },
     preview: {
+      port: 3000,
       proxy,
     },
   }

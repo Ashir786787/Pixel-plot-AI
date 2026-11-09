@@ -232,7 +232,7 @@ labelled heuristic and is not a WCAG compliance result.
 The repository targets local development and a single-user demo:
 
 - Backend: `uvicorn app.main:app --reload` on port 8000.
-- Frontend: Vite dev server on port 5173, or a static build served separately.
+- Frontend: Vite dev server on port 3000, or a static build served separately.
 - Persistence: `backend/pixelpilot.db` plus `backend/storage/uploads/`.
 - Optional: Chromium installed with `python -m playwright install chromium`.
 

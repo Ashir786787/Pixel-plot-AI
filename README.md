@@ -85,7 +85,7 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 
 ```powershell
 npm install            # installs the frontend dependencies too
-npm run dev            # API on http://127.0.0.1:8000 + UI on http://localhost:5173
+npm run dev            # API on http://127.0.0.1:8000 + UI on http://localhost:3000
 npm test               # backend test suite (133 tests)
 npm run lint           # frontend lint
 npm run build          # production build in frontend/dist
@@ -134,7 +134,7 @@ SQLite data is stored in `backend/pixelpilot.db`; screenshots are stored in
 **Frontend**
 
 ```bash
-npm run dev:frontend          # http://localhost:5173 (root command)
+npm run dev:frontend          # http://localhost:3000 (root command)
 # or, from frontend/
 npm install
 npm run dev

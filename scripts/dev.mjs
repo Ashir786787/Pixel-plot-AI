@@ -27,7 +27,7 @@ const API_PORT = 8000
 const API_URL = `http://${API_HOST}:${API_PORT}`
 const API_HEALTH_URL = `${API_URL}/api/health`
 const UI_HOST = 'localhost'
-const UI_PORT = 5173
+const UI_PORT = 3000
 const UI_URL = `http://${UI_HOST}:${UI_PORT}`
 
 const runBackend = !process.argv.includes('--frontend-only')

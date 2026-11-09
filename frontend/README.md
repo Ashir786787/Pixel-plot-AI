@@ -6,7 +6,7 @@ React 19 + Vite + TypeScript + Tailwind CSS interface for PixelPilot AI.
 
 ```bash
 npm install      # install dependencies
-npm run dev      # start dev server on http://localhost:5173
+npm run dev      # start dev server on http://localhost:3000
 npm run build    # type-check and build for production
 npm run preview  # preview the production build
 npm run lint     # run oxlint

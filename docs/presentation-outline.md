@@ -193,7 +193,7 @@ cd frontend
 npm run dev
 ```
 
-- Open `http://localhost:5173`.
+- Open `http://localhost:3000`.
 - Have one clean screenshot ready with an obvious hierarchy or contrast problem.
 - Keep a completed audit and a downloaded PDF open in another tab as backup.
 - Confirm `VISION_PROVIDER=mock` and that URL capture is enabled if you plan to
