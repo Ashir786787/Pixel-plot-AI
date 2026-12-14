@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { IconClose, IconImage } from '@/components/ui/icons'
 import { MockScreenshot } from '@/components/ui/MockScreenshot'
 import { formatBytes } from '@/utils/validation'
@@ -11,10 +12,17 @@ interface ImagePreviewProps {
 export function ImagePreview({ file, onRemove }: ImagePreviewProps) {
   const url = useMemo(() => URL.createObjectURL(file), [file])
 
-  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  useEffect(
+    () => () => {
+      // A navigation can unmount the preview before the image finishes loading.
+      // Revoking the blob URL immediately would log ERR_FILE_NOT_FOUND.
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+    },
+    [url],
+  )
 
   return (
-    <div className="rounded-xl border border-line bg-canvas p-3">
+    <div className="rounded-card border border-line bg-canvas p-3">
       <div className="flex items-start gap-3">
         <div className="flex-1 overflow-hidden rounded-lg bg-white">
           {url ? (
@@ -27,16 +35,18 @@ export function ImagePreview({ file, onRemove }: ImagePreviewProps) {
             <MockScreenshot />
           )}
         </div>
-        <button
-          onClick={onRemove}
-          className="focus-ring rounded-lg border border-line bg-surface p-2 text-ink-soft hover:text-critical"
-          aria-label="Remove image"
-        >
-          <IconClose className="text-base" />
-        </button>
+        <Tooltip content="Remove screenshot">
+          <button
+            onClick={onRemove}
+            className="focus-ring rounded-control border border-line bg-surface p-2 text-ink-soft transition-colors hover:border-critical/40 hover:text-critical"
+            aria-label="Remove image"
+          >
+            <IconClose className="text-base" />
+          </button>
+        </Tooltip>
       </div>
       <div className="mt-3 flex items-center gap-2 text-xs text-ink-soft">
-        <IconImage className="text-sm text-brand" />
+        <IconImage aria-hidden="true" className="text-sm text-brand-500" />
         <span className="font-medium text-ink">{file.name}</span>
         <span aria-hidden="true">·</span>
         <span>{formatBytes(file.size)}</span>

@@ -1,42 +1,100 @@
 @import 'tailwindcss';
 
+/*
+ * Pixel Plot design foundation (Stage 1)
+ * ---------------------------------------
+ * Dark-first token system. Existing token names (canvas, surface, ink, line,
+ * brand, severity colours) are preserved so current components keep working;
+ * their values now resolve to the Pixel Plot palette.
+ *
+ * Contrast note: the blueprint primary violet (#8B5CF6) is kept as the accent
+ * token (--color-brand-500). The primary action fill uses #7C3AED because white
+ * text on #8B5CF6 measures ~4.2:1, below the WCAG AA 4.5:1 threshold for normal
+ * text. Both hues are exposed so the accent can still be used decoratively.
+ */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  --color-navy: #142542;
-  --color-navy-600: #1c3358;
-  --color-navy-500: #26426c;
-  --color-navy-400: #3b5c8a;
+  /* Surfaces */
+  --color-canvas: #0b0d14;
+  --color-panel: #111522;
+  --color-surface: #171c2b;
+  --color-surface-raised: #1d2435;
+  --color-line: #293247;
+  --color-line-soft: #202839;
 
-  --color-brand: #2563eb;
-  --color-brand-600: #1d4ed8;
-  --color-brand-500: #3b82f6;
-  --color-brand-100: #dbeafe;
-  --color-brand-50: #eff6ff;
+  /* Text */
+  --color-ink: #f8fafc;
+  --color-ink-soft: #94a3b8;
+  --color-ink-faint: #8694ae;
 
-  --color-canvas: #f5f7fb;
-  --color-surface: #ffffff;
-  --color-line: #e2e8f0;
-  --color-line-soft: #eef2f7;
+  /* Brand: violet accent + AA-compliant action fill */
+  --color-brand: #7c3aed;
+  --color-brand-hover: #6d28d9;
+  --color-brand-600: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-200: #ddd6fe;
+  --color-brand-100: #c4b5fd;
+  --color-brand-50: #241a3d;
 
-  --color-ink: #2d3748;
-  --color-ink-soft: #5a6b85;
-  --color-ink-faint: #94a3b8;
+  /* Blueprint semantic accents */
+  --color-blue: #38bdf8;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
 
-  --color-critical: #dc2626;
-  --color-critical-soft: #fee2e2;
-  --color-high: #ea580c;
-  --color-high-soft: #ffedd5;
-  --color-medium: #d97706;
-  --color-medium-soft: #fef3c7;
-  --color-low: #059669;
-  --color-low-soft: #d1fae5;
+  /* Severity: lighter text tones for readable badges on dark surfaces */
+  --color-critical: #f87171;
+  --color-critical-soft: #3a161b;
+  --color-high: #fb923c;
+  --color-high-soft: #3a2314;
+  --color-medium: #fbbf24;
+  --color-medium-soft: #3a2e12;
+  --color-low: #4ade80;
+  --color-low-soft: #12301f;
+
+  /* Legacy navy aliases mapped onto the dark panel surfaces */
+  --color-navy: #111522;
+  --color-navy-600: #171c2b;
+  --color-navy-500: #1d2435;
+  --color-navy-400: #94a3b8;
+
+  /* Shape */
+  --radius-card: 14px;
+  --radius-control: 10px;
+
+  /* Restrained elevation */
+  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.5), 0 8px 24px -16px rgba(2, 6, 23, 0.8);
+  --shadow-raised: 0 12px 32px -12px rgba(2, 6, 23, 0.9);
+  --shadow-overlay: 0 24px 64px -16px rgba(2, 6, 23, 0.95);
+  --shadow-glow: 0 0 0 1px rgba(139, 92, 246, 0.18), 0 12px 32px -16px rgba(124, 58, 237, 0.45);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 200ms;
+  --duration-panel: 280ms;
+  --duration-overlay: 320ms;
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Keep in-page anchors clear of the sticky top bar. */
+    scroll-padding-top: 5.5rem;
+  }
+
+  #main-content:focus {
+    outline: none;
   }
 
   body {
@@ -45,29 +103,177 @@
     min-height: 100vh;
   }
 
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-brand-500) 40%, transparent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
   * {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #33405c transparent;
   }
 
   *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
+    background-color: #33405c;
+    border: 2px solid var(--color-canvas);
     border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background-color: transparent;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-xl border border-line bg-surface;
+    @apply rounded-card border border-line bg-surface shadow-card;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.045),
+      var(--shadow-card);
   }
 
-  .focus-ring {
-    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2;
+  .card-interactive {
+    transition:
+      border-color var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard),
+      box-shadow var(--duration-base) var(--ease-standard),
+      transform var(--duration-base) var(--ease-standard);
+  }
+
+  .card-interactive:hover {
+    border-color: color-mix(in srgb, var(--color-brand-500) 28%, var(--color-line));
+    box-shadow: var(--shadow-raised);
+    transform: translateY(-1px);
+  }
+
+  .card-interactive:focus-within {
+    border-color: color-mix(in srgb, var(--color-brand-500) 48%, var(--color-line));
+    box-shadow: var(--shadow-glow);
+  }
+
+  .app-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 40% at 78% -10%, rgba(124, 58, 237, 0.14), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 5% 100%, rgba(56, 189, 248, 0.07), transparent 70%);
+  }
+
+  .app-ambient::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 70%);
+  }
+
+  .page-panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-line);
+    background:
+      radial-gradient(circle at top right, rgba(139, 92, 246, 0.18), transparent 34%),
+      linear-gradient(180deg, rgba(23, 28, 43, 0.96), rgba(17, 21, 34, 0.96));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      var(--shadow-card);
+  }
+
+  .page-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(248, 250, 252, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(248, 250, 252, 0.025) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 85%);
+  }
+
+  .page-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 3px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: 1rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    border-radius: var(--radius-control);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    background-color: var(--color-brand);
+    color: #ffffff;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-raised);
+    transition: transform 160ms var(--ease-standard);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+    outline-color: var(--color-brand-200);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background-color: #1f2637;
+    background-image: linear-gradient(90deg, #1f2637 25%, #2a3348 37%, #1f2637 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -82,6 +288,71 @@
   }
 }
 
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes score-draw {
+  from {
+    stroke-dashoffset: var(--score-circumference);
+  }
+  to {
+    stroke-dashoffset: var(--score-offset);
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 200ms var(--ease-standard) both;
+}
+
 .animate-fade-in-up {
-  animation: fade-in-up 0.35s ease-out both;
+  animation: fade-in-up 240ms var(--ease-emphasized) both;
+}
+
+.animate-dialog-in {
+  animation: dialog-in 280ms var(--ease-emphasized) both;
+}
+
+.animate-overlay-in {
+  animation: overlay-in 200ms var(--ease-standard) both;
+}
+
+.animate-score-draw {
+  animation: score-draw 900ms var(--ease-emphasized) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-fade-in,
+  .animate-fade-in-up,
+  .animate-dialog-in,
+  .animate-overlay-in,
+  .animate-score-draw,
+  .skeleton {
+    animation: none !important;
+  }
 }

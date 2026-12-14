@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -90,6 +91,41 @@ class SmokeTest:
             time.sleep(wait)
         raise AssertionError("unreachable")
 
+    def authenticate(self, client: httpx.Client, args: argparse.Namespace) -> bool:
+        """Create the first workspace admin or sign in with the smoke account."""
+        status = client.get(self.base + "/auth/status")
+        if status.status_code != 200:
+            print("Auth status unavailable:", status.status_code)
+            return False
+
+        payload = status.json()
+        if payload.get("setupRequired"):
+            response = client.post(
+                self.base + "/auth/setup",
+                json={
+                    "email": args.email,
+                    "password": args.password,
+                    "displayName": "Smoke Test Admin",
+                },
+            )
+            self.check("first-run workspace setup", response.status_code == 201, response.status_code)
+        elif payload.get("authenticated"):
+            return True
+        else:
+            response = client.post(
+                self.base + "/auth/login",
+                json={"email": args.email, "password": args.password},
+            )
+            self.check("smoke account signs in", response.status_code == 200, response.status_code)
+
+        if response.status_code not in (200, 201):
+            print(response.text[:2000])
+            return False
+
+        me = client.get(self.base + "/auth/me")
+        self.check("authenticated session is active", me.status_code == 200, me.status_code)
+        return me.status_code == 200
+
     def run(self, args: argparse.Namespace) -> int:
         fixture = Path(args.fixture)
         with httpx.Client(timeout=180.0) as client:
@@ -106,6 +142,10 @@ class SmokeTest:
                 print("Server did not become healthy at", self.base)
                 return 1
 
+            if not self.authenticate(client, args):
+                return 1
+
+            health = client.get(self.base + "/health")
             payload = health.json()
             self.check("health reports ok", payload.get("status") == "ok", payload)
             self.check("vision provider ready", bool(payload.get("visionReady")))
@@ -368,6 +408,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--url", default="https://example.com", help="Public URL captured by the test"
+    )
+    parser.add_argument(
+        "--email",
+        default=os.getenv("PIXELPLOT_SMOKE_EMAIL", "smoke-admin@example.com"),
+        help="Admin email used to sign in (created automatically on a fresh database)",
+    )
+    parser.add_argument(
+        "--password",
+        default=os.getenv("PIXELPLOT_SMOKE_PASSWORD", "smoke-test-password"),
+        help="Password for the smoke admin account",
     )
     parser.add_argument(
         "--retry-wait",

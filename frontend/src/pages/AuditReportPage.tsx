@@ -8,9 +8,12 @@ import { AccessibilityPanel } from '@/components/report/AccessibilityPanel'
 import { LimitationsPanel } from '@/components/report/LimitationsPanel'
 import { RedesignPanel } from '@/components/report/RedesignPanel'
 import { ReportHeader } from '@/components/report/ReportHeader'
+import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Dialog } from '@/components/ui/Dialog'
 import { MockScreenshot } from '@/components/ui/MockScreenshot'
+import { useToast } from '@/components/ui/toast-context'
 import { Spinner } from '@/components/ui/Spinner'
 import { IconAlert, IconArrowRight } from '@/components/ui/icons'
 import {
@@ -26,10 +29,12 @@ import type { AuditReport, CodeSuggestion, Finding } from '@/types/audit'
 export function AuditReportPage() {
   const { auditId = '' } = useParams()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [report, setReport] = useState<AuditReport | null>(null)
   const [loadError, setLoadError] = useState<{ auditId: string; message: string } | null>(null)
   const [actionError, setActionError] = useState<string>()
   const [deleting, setDeleting] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [generatingRedesign, setGeneratingRedesign] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -61,20 +66,26 @@ export function AuditReportPage() {
   // does not display a stale failure.
   const errorMessage = loadError?.auditId === auditId ? loadError.message : undefined
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!report || deleting) return
-    if (!window.confirm('Delete this audit and its screenshot? This cannot be undone.')) return
+    setConfirmingDelete(true)
+  }
+
+  async function confirmDelete() {
+    if (!report || deleting) return
 
     setDeleting(true)
     setActionError(undefined)
     try {
       await deleteAudit(report.id)
+      showToast('Analysis deleted.')
       navigate('/history')
     } catch (caught) {
       setActionError(
-        caught instanceof ApiError ? caught.message : 'The audit could not be deleted.',
+        caught instanceof ApiError ? caught.message : 'The analysis could not be deleted.',
       )
       setDeleting(false)
+      setConfirmingDelete(false)
     }
   }
 
@@ -85,6 +96,7 @@ export function AuditReportPage() {
     try {
       const redesign = await generateRedesign(report.id)
       setReport((current) => (current && current.id === report.id ? { ...current, redesign } : current))
+      showToast('Redesign specification is ready.')
     } catch (caught) {
       setActionError(
         caught instanceof ApiError
@@ -102,12 +114,30 @@ export function AuditReportPage() {
     setActionError(undefined)
     try {
       await downloadAuditPdf(report.id)
+      showToast('PDF report is downloading.')
     } catch (caught) {
       setActionError(
         caught instanceof ApiError ? caught.message : 'The PDF report could not be downloaded.',
       )
     } finally {
       setExportingPdf(false)
+    }
+  }
+
+  function handleCompare() {
+    if (report) navigate(`/compare?target=${encodeURIComponent(report.id)}`)
+  }
+
+  async function handleCopyLink() {
+    if (!navigator.clipboard) {
+      showToast('Clipboard access is unavailable in this browser.', 'error')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      showToast('Report link copied.')
+    } catch {
+      showToast('The report link could not be copied.', 'error')
     }
   }
 
@@ -153,7 +183,7 @@ export function AuditReportPage() {
               Try again
             </Button>
             <Link to="/history">
-              <Button variant="secondary">Back to history</Button>
+              <Button variant="secondary">Back to analysis history</Button>
             </Link>
           </div>
         </Card>
@@ -164,51 +194,51 @@ export function AuditReportPage() {
   if (!report || report.id !== auditId) {
     return (
       <div className="flex items-center justify-center py-24 text-ink-soft">
-        <Spinner className="h-6 w-6 text-brand" />
+        <Spinner className="h-6 w-6 text-brand-500" />
       </div>
     )
   }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      <Link
-        to="/history"
-        className="focus-ring inline-flex items-center gap-1 rounded-md text-xs font-medium text-ink-soft hover:text-brand"
-      >
-        <IconArrowRight className="rotate-180 text-sm" />
-        Back to history
-      </Link>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-ink">Audit report</h2>
-          <p className="text-sm text-ink-soft">
-            {report.findingCount} findings ranked by transparent priority score
-          </p>
-        </div>
+        <Link
+          to="/history"
+          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-xs font-medium text-ink-soft transition-colors hover:bg-surface hover:text-brand-600"
+        >
+          <IconArrowRight className="rotate-180 text-sm" />
+          Back to analysis history
+        </Link>
         <ExportActions
           onDelete={handleDelete}
           deleting={deleting}
           onGenerateRedesign={handleGenerateRedesign}
           onExportPdf={handleExportPdf}
+          onCompare={handleCompare}
+          onCopyLink={() => void handleCopyLink()}
           generatingRedesign={generatingRedesign}
           exportingPdf={exportingPdf}
           hasRedesign={Boolean(report.redesign)}
         />
       </div>
 
-      {actionError ? (
-        <div className="flex items-start gap-2 rounded-lg border border-critical/30 bg-critical-soft px-3 py-2.5 text-sm text-critical">
-          <IconAlert className="mt-0.5 shrink-0" />
-          {actionError}
-        </div>
-      ) : null}
+      {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <ReportHeader report={report} />
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-ink">Prioritized findings</h3>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Prioritized findings</h3>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  Ranked by impact × confidence × reach
+                </p>
+              </div>
+              <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                {report.findingCount} total
+              </span>
+            </div>
             <FindingList
               findings={report.findings}
               auditId={report.id}
@@ -224,12 +254,17 @@ export function AuditReportPage() {
           />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <ScoreCard report={report} />
-          <Card className="p-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-              Captured input
-            </p>
+          <Card className="overflow-hidden p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                Captured input
+              </p>
+              <span className="rounded-full bg-line-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+                {report.viewport}
+              </span>
+            </div>
             {report.imageUrl ? (
               <img
                 src={resolveAssetUrl(report.imageUrl)}
@@ -239,12 +274,45 @@ export function AuditReportPage() {
             ) : (
               <MockScreenshot highlight />
             )}
+            <p className="mt-2.5 truncate text-[11px] text-ink-soft" title={report.sourceLabel}>
+              {report.sourceLabel}
+            </p>
           </Card>
           <AccessibilityPanel audit={report.accessibility} />
           <CategoryBreakdown scores={report.categoryScores} />
           <LimitationsPanel />
         </div>
       </div>
+
+      <Dialog
+        open={confirmingDelete}
+        onClose={() => {
+          if (!deleting) setConfirmingDelete(false)
+        }}
+        title="Delete this analysis?"
+        description="This removes the analysis, its findings and the stored screenshot. This cannot be undone."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmingDelete(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => void confirmDelete()}
+              loading={deleting}
+            >
+              {deleting ? 'Deleting…' : 'Delete analysis'}
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }

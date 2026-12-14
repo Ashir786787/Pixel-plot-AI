@@ -6,7 +6,7 @@
  * to run one side only. No extra npm dependencies are required.
  */
 
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
@@ -60,12 +60,17 @@ function stop(code) {
   for (const child of children) {
     if (child.exitCode !== null) continue
     if (isWindows) {
-      spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
+      // Kill the tree synchronously. The console also delivers Ctrl+C to the
+      // npm/cmd wrapper, which can terminate this launcher before an async
+      // taskkill runs and leave the API and UI listening on their ports.
+      spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], {
+        stdio: 'ignore',
+      })
     } else {
       child.kill('SIGTERM')
     }
   }
-  setTimeout(() => process.exit(code), isWindows ? 1500 : 300)
+  setTimeout(() => process.exit(code), 300)
 }
 
 process.on('SIGINT', () => {
@@ -86,6 +91,15 @@ function start(label, command, args, options = {}) {
     stop(code ?? 1)
   })
   children.push(child)
+}
+
+/**
+ * Provider and model are confidential workspace details that `/api/health`
+ * only returns to a signed-in admin, so an unauthenticated probe sees neither.
+ */
+function describeProvider(health) {
+  if (!health.visionProvider) return 'provider hidden until sign-in'
+  return `provider=${health.visionProvider}, model=${health.visionModel ?? 'unknown'}`
 }
 
 /** Return the health payload when a PixelPilot API answers, otherwise null. */
@@ -125,9 +139,7 @@ async function waitForApi(timeoutMs = 20_000) {
   while (Date.now() < deadline) {
     const health = await probeApi()
     if (health) {
-      console.log(
-        `API is ready: ${API_HEALTH_URL} (provider=${health.visionProvider}, model=${health.visionModel})`,
-      )
+      console.log(`API is ready: ${API_HEALTH_URL} (${describeProvider(health)})`)
       return true
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
@@ -148,7 +160,7 @@ async function main() {
       backendAlreadyRunning = true
       console.log(
         `PixelPilot API is already running on ${API_URL} ` +
-          `(provider=${existing.visionProvider}, model=${existing.visionModel}). Reusing it.`,
+          `(${describeProvider(existing)}). Reusing it.`,
       )
     } else if (await portInUse(API_PORT)) {
       console.error(

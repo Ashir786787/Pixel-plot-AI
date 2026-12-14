@@ -46,20 +46,20 @@ export function Dropzone({ onSelect, error, onError }: DropzoneProps) {
         role="button"
         tabIndex={0}
         className={cn(
-          'focus-ring flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors',
+          'focus-ring flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-12 text-center transition-colors duration-200 ease-standard',
           dragging
-            ? 'border-brand bg-brand-50'
-            : 'border-line bg-canvas hover:border-brand-500 hover:bg-brand-50/50',
+            ? 'border-brand-500 bg-brand-50'
+            : 'border-line bg-canvas hover:border-brand-500/70 hover:bg-brand-50/40',
         )}
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-brand shadow-sm ring-1 ring-line">
+        <span className="flex h-12 w-12 items-center justify-center rounded-control border border-brand-500/30 bg-brand-50 text-brand-500 shadow-glow">
           <IconUpload className="text-xl" />
         </span>
         <p className="mt-4 text-sm font-semibold text-ink">
           Drag and drop a screenshot here
         </p>
         <p className="mt-1 text-xs text-ink-soft">
-          or <span className="font-medium text-brand">browse files</span> — PNG or JPG, up to{' '}
+          or <span className="font-medium text-brand-600">browse files</span> — PNG or JPG, up to{' '}
           {MAX_IMAGE_BYTES / (1024 * 1024)} MB
         </p>
         <input

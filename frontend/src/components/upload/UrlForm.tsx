@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { IconAlert, IconArrowRight, IconLink } from '@/components/ui/icons'
 import { validateUrl } from '@/utils/validation'
 
@@ -27,20 +28,20 @@ export function UrlForm({ onSubmit, disabled = false, submitting = false }: UrlF
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <IconLink className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-ink-faint" />
-          <input
-            type="url"
-            value={value}
-            disabled={disabled || submitting}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') handleSubmit()
-            }}
-            placeholder="https://example.com/pricing"
-            className="focus-ring h-11 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-60"
-          />
-        </div>
+        <Input
+          type="url"
+          aria-label="Public page URL"
+          value={value}
+          disabled={disabled || submitting}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') handleSubmit()
+          }}
+          placeholder="https://example.com/pricing"
+          startIcon={<IconLink />}
+          wrapperClassName="flex-1"
+          className="h-11"
+        />
         <Button
           size="lg"
           onClick={handleSubmit}

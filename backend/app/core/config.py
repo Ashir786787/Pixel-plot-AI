@@ -114,6 +114,12 @@ class Settings:
     cors_origins: list[str] = field(default_factory=_cors_origins)
     cors_origin_regex: str = field(default_factory=_cors_origin_regex)
 
+    # Self-service registration. The first account is always created through the
+    # first-run setup screen and becomes the admin; signup only adds members.
+    allow_signup: bool = field(
+        default_factory=lambda: _env_bool("ALLOW_SIGNUP", True)
+    )
+
     # Vision provider. "mock" works fully offline; "groq" requires an API key.
     vision_provider: str = field(
         default_factory=lambda: os.getenv("VISION_PROVIDER", "mock").strip().lower()

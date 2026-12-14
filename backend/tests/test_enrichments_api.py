@@ -19,7 +19,7 @@ from app.services.llm import (
     VisionTimeoutError,
 )
 from app.services.vision import MockVisionProvider
-from tests.helpers import png_bytes
+from tests.helpers import authenticate, png_bytes
 
 
 def upload(client: TestClient):
@@ -38,7 +38,9 @@ def build_client(tmp_path: Path, assistant=None) -> TestClient:
         vision_provider=MockVisionProvider(),
         design_assistant=assistant,
     )
-    return TestClient(app)
+    client = TestClient(app)
+    authenticate(client)
+    return client
 
 
 def test_redesign_is_generated_persisted_and_retrievable(tmp_path) -> None:

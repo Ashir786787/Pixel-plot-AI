@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dropzone } from '@/components/upload/Dropzone'
 import { ImagePreview } from '@/components/upload/ImagePreview'
 import { UrlForm } from '@/components/upload/UrlForm'
+import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { Tabs } from '@/components/ui/Tabs'
+import { useToast } from '@/components/ui/toast-context'
 import {
   IconAlert,
+  IconCheck,
   IconImage,
   IconLink,
   IconShield,
@@ -19,9 +24,15 @@ import { cn } from '@/utils/cn'
 type Mode = 'screenshot' | 'url'
 
 const viewports = [
-  { id: 'desktop', label: 'Desktop', size: '1440 x 900' },
-  { id: 'tablet', label: 'Tablet', size: '834 x 1112' },
-  { id: 'mobile', label: 'Mobile', size: '390 x 844' },
+  {
+    id: 'desktop',
+    label: 'Desktop',
+    size: '1440 × 900',
+    hint: 'Recommended',
+    frame: 'h-4 w-6 rounded-[2px]',
+  },
+  { id: 'tablet', label: 'Tablet', size: '834 × 1112', frame: 'h-5 w-4 rounded-[2px]' },
+  { id: 'mobile', label: 'Mobile', size: '390 × 844', frame: 'h-5 w-2.5 rounded-[2px]' },
 ]
 
 const screenshotSteps = [
@@ -42,6 +53,7 @@ const urlSteps = [
 
 export function NewAuditPage() {
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const timerRef = useRef<number | null>(null)
   const [mode, setMode] = useState<Mode>('screenshot')
   const [file, setFile] = useState<File | null>(null)
@@ -76,6 +88,7 @@ export function NewAuditPage() {
     try {
       const report = await action()
       setStep(labels.length)
+      showToast('Analysis complete. Opening your report.')
       navigate(`/audits/${report.id}`)
     } catch (caught) {
       setError(
@@ -130,33 +143,22 @@ export function NewAuditPage() {
         <Card>
           <CardHeader
             title="Input source"
-            subtitle="Choose how PixelPilot should receive the interface"
+            subtitle="Choose how Pixel Plot should receive the interface"
           />
           <div className="p-5">
-            <div className="mb-5 inline-flex rounded-lg border border-line bg-canvas p-1">
-              <TabButton
-                active={mode === 'screenshot'}
-                disabled={analyzing}
-                onClick={() => {
-                  setMode('screenshot')
-                  setError(undefined)
-                }}
-                icon={<IconImage />}
-              >
-                Screenshot
-              </TabButton>
-              <TabButton
-                active={mode === 'url'}
-                disabled={analyzing}
-                onClick={() => {
-                  setMode('url')
-                  setError(undefined)
-                }}
-                icon={<IconLink />}
-              >
-                Public URL
-              </TabButton>
-            </div>
+            <Tabs<Mode>
+              label="Input source"
+              className="mb-5"
+              value={mode}
+              onChange={(next) => {
+                setMode(next)
+                setError(undefined)
+              }}
+              items={[
+                { id: 'screenshot', label: 'Screenshot', icon: <IconImage />, disabled: analyzing },
+                { id: 'url', label: 'Public URL', icon: <IconLink />, disabled: analyzing },
+              ]}
+            />
 
             {mode === 'screenshot' ? (
               file ? (
@@ -177,58 +179,139 @@ export function NewAuditPage() {
 
         <Card>
           <CardHeader title="Viewport" subtitle="Reference size recorded with the audit" />
-          <div className="flex flex-wrap gap-3 p-5">
-            {viewports.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setViewport(option.id)}
-                disabled={analyzing}
-                className={cn(
-                  'focus-ring rounded-lg border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                  viewport === option.id
-                    ? 'border-brand bg-brand-50'
-                    : 'border-line bg-surface hover:border-brand-500',
-                )}
-              >
-                <p className="text-sm font-semibold text-ink">{option.label}</p>
-                <p className="text-xs text-ink-soft">{option.size}</p>
-              </button>
-            ))}
+          <div className="grid gap-3 p-5 sm:grid-cols-3">
+            {viewports.map((option) => {
+              const selected = viewport === option.id
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setViewport(option.id)}
+                  disabled={analyzing}
+                  className={cn(
+                    'focus-ring group relative flex flex-col gap-3 rounded-control border p-4 text-left transition-all duration-200 ease-standard disabled:cursor-not-allowed disabled:opacity-60',
+                    selected
+                      ? 'border-brand-500/70 bg-brand-50 shadow-glow'
+                      : 'border-line bg-surface hover:-translate-y-0.5 hover:border-brand-500/40 hover:bg-surface-raised',
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        'flex h-8 w-10 items-center justify-center rounded-md border',
+                        selected
+                          ? 'border-brand-500/40 bg-brand/10 text-brand-600'
+                          : 'border-line bg-canvas text-ink-faint',
+                      )}
+                    >
+                      <span className={cn('border', selected ? 'border-brand-600' : 'border-current', option.frame)} />
+                    </span>
+                    {selected ? (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
+                        <IconCheck className="text-[11px]" />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">{option.label}</span>
+                    <span className="mt-0.5 block text-xs text-ink-soft">{option.size}</span>
+                  </span>
+                  {option.hint ? (
+                    <span className="w-fit rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-200">
+                      {option.hint}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
           </div>
         </Card>
       </div>
 
       <div className="space-y-6">
         <Card className="sticky top-24">
-          <CardHeader title="Run audit" subtitle="Analyze the selected input" />
+          <CardHeader title="Run analysis" subtitle="Analyze the selected input" />
           <div className="space-y-4 p-5">
-            <div className="flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-soft">
-              <IconShield className="mt-0.5 shrink-0 text-sm text-brand" />
+            <div className="flex items-start gap-2.5 rounded-control bg-canvas px-3 py-2.5 text-xs text-ink-soft">
+              <IconShield className="mt-0.5 shrink-0 text-sm text-brand-500" />
               {mode === 'url'
                 ? 'The page is rendered in a sandboxed headless browser. Private, loopback, and reserved addresses are blocked.'
                 : 'Screenshots are stored outside public folders. Generated feedback is advisory and may contain false positives.'}
             </div>
 
+            <dl className="rounded-control border border-line bg-canvas px-3 py-2.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="shrink-0 text-ink-soft">Source</dt>
+                <dd className="min-w-0 truncate font-medium text-ink">
+                  {mode === 'url'
+                    ? pendingUrl || 'Public URL above'
+                    : file?.name ?? 'No screenshot selected'}
+                </dd>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-3">
+                <dt className="shrink-0 text-ink-soft">Viewport</dt>
+                <dd className="font-medium text-ink">
+                  {currentViewport().label} · {currentViewport().size}
+                </dd>
+              </div>
+            </dl>
+
             {analyzing ? (
-              <div className="space-y-3">
-                {steps.map((label, index) => (
-                  <div key={label} className="flex items-center gap-2.5 text-sm">
-                    <span
-                      className={cn(
-                        'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
-                        index < step
-                          ? 'bg-low text-white'
-                          : index === step
-                            ? 'bg-brand text-white'
-                            : 'bg-line-soft text-ink-faint',
-                      )}
-                    >
-                      {index + 1}
-                    </span>
-                    <span className={index <= step ? 'text-ink' : 'text-ink-faint'}>{label}</span>
-                  </div>
-                ))}
+              <div className="space-y-3" role="status" aria-live="polite">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-ink">
+                    {steps[Math.min(step, steps.length - 1)]}
+                  </span>
+                  <span className="tabular text-ink-soft">
+                    {Math.min(step + 1, steps.length)}/{steps.length}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={((Math.min(step, steps.length - 1) + 1) / steps.length) * 100}
+                  label="Analysis progress"
+                  className="h-1.5"
+                />
+                <ol className="space-y-2.5">
+                  {steps.map((label, index) => {
+                    const done = index < step
+                    const active = index === step
+                    return (
+                      <li key={label} className="flex items-center gap-2.5 text-sm">
+                        <span
+                          className={cn(
+                            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
+                            done
+                              ? 'bg-low text-canvas'
+                              : active
+                                ? 'bg-brand text-white'
+                                : 'border border-line bg-canvas text-ink-faint',
+                          )}
+                        >
+                          {done ? (
+                            <IconCheck className="text-xs" />
+                          ) : active ? (
+                            <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                          ) : (
+                            index + 1
+                          )}
+                        </span>
+                        <span
+                          className={cn(
+                            'leading-snug',
+                            done
+                              ? 'text-ink-soft'
+                              : active
+                                ? 'font-medium text-ink'
+                                : 'text-ink-faint',
+                          )}
+                        >
+                          {label}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ol>
               </div>
             ) : mode === 'url' ? (
               <p className="flex items-start gap-1.5 text-xs text-ink-soft">
@@ -244,7 +327,7 @@ export function NewAuditPage() {
                 icon={<IconUpload />}
                 onClick={startAnalysis}
               >
-                Analyze interface
+                Run analysis
               </Button>
             )}
 
@@ -256,67 +339,43 @@ export function NewAuditPage() {
             ) : null}
 
             {error ? (
-              <div className="rounded-lg border border-critical/30 bg-critical-soft px-3 py-2.5 text-xs text-critical">
-                <p className="flex items-start gap-1.5 font-medium">
-                  <IconAlert className="mt-0.5 shrink-0 text-sm" />
-                  {error}
-                </p>
+              <Alert tone="danger">
+                <p>{error}</p>
                 {canRetry ? (
-                  <button
-                    type="button"
-                    onClick={retry}
-                    className="focus-ring mt-2 rounded-md bg-critical px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
-                  >
-                    Retry audit
-                  </button>
+                  <Button variant="secondary" size="sm" className="mt-2" onClick={retry}>
+                    Retry analysis
+                  </Button>
                 ) : null}
-              </div>
+              </Alert>
             ) : null}
           </div>
         </Card>
 
-        <Card className="bg-navy p-5 text-white">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <IconSparkles className="text-brand-500" />
-            What you will get
+        <Card className="page-panel p-5 lg:sticky lg:top-24">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-control border border-brand-500/25 bg-brand-50 text-brand-500">
+              <IconSparkles className="text-lg" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink">What you will get</p>
+              <p className="text-[11px] text-ink-soft">Evidence-linked, human-reviewable output</p>
+            </div>
           </div>
-          <ul className="mt-3 space-y-2 text-xs text-navy-400">
-            <li>Validated findings across six categories</li>
-            <li>Severity, confidence and impact for each issue</li>
-            <li>Transparent priority score and recommendations</li>
+          <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-ink-soft">
+            {[
+              'Validated findings across six categories',
+              'Severity, confidence and impact for each issue',
+              'Transparent priority score and recommendations',
+              'Comparison with earlier completed analyses',
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <IconCheck aria-hidden="true" className="mt-0.5 shrink-0 text-low" />
+                {item}
+              </li>
+            ))}
           </ul>
         </Card>
       </div>
     </div>
-  )
-}
-
-function TabButton({
-  active,
-  disabled,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean
-  disabled?: boolean
-  onClick: () => void
-  icon: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        'focus-ring inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-        active ? 'bg-surface text-ink shadow-sm' : 'text-ink-soft hover:text-ink',
-        disabled && 'cursor-not-allowed opacity-60',
-      )}
-    >
-      <span className="text-base">{icon}</span>
-      {children}
-    </button>
   )
 }

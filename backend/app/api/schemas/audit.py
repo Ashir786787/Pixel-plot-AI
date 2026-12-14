@@ -8,7 +8,14 @@ from pydantic import Field
 
 from app.api.schemas.accessibility import AccessibilityAudit
 from app.api.schemas.design import CodeSuggestion, RedesignSpec
-from app.api.schemas.finding import ApiModel, CategoryScore, Finding
+from app.api.schemas.finding import (
+    ApiModel,
+    CategoryId,
+    CategoryScore,
+    Finding,
+    ReviewStatus,
+    Severity,
+)
 
 
 class AuditStatus(str, Enum):
@@ -57,3 +64,56 @@ class DashboardSummary(ApiModel):
     average_score: int = Field(ge=0, le=100)
     open_findings: int = Field(ge=0)
     critical_findings: int = Field(ge=0)
+
+
+class ComparisonEnd(ApiModel):
+    """The stable summary shown for either side of a comparison."""
+
+    id: str
+    name: str
+    created_at: str
+    status: AuditStatus
+    score: int
+    finding_count: int
+    critical_count: int
+
+
+class CategoryDelta(ApiModel):
+    category: CategoryId
+    label: str
+    base_score: int
+    target_score: int
+    delta: int
+    base_finding_count: int
+    target_finding_count: int
+
+
+class ComparisonFinding(ApiModel):
+    """A finding present on only one side of a comparison."""
+
+    title: str
+    category: CategoryId
+    severity: Severity
+    priority: int
+    review_status: ReviewStatus = ReviewStatus.OPEN
+
+
+class AuditComparison(ApiModel):
+    """A transparent, heuristic comparison of two stored audits.
+
+    Findings are matched by normalized title and category because audit and
+    finding IDs are unique per run. Differences in analyzer conditions are
+    reported in ``notes`` rather than hidden.
+    """
+
+    base: ComparisonEnd
+    target: ComparisonEnd
+    score_delta: int
+    finding_delta: int
+    critical_delta: int
+    persistent_count: int
+    added_findings: list[ComparisonFinding] = Field(default_factory=list)
+    resolved_findings: list[ComparisonFinding] = Field(default_factory=list)
+    category_deltas: list[CategoryDelta] = Field(default_factory=list)
+    comparable: bool
+    notes: list[str] = Field(default_factory=list)

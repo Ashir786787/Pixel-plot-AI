@@ -15,6 +15,12 @@ def test_health_ok(client) -> None:
     assert payload["urlCaptureReady"] is True
 
 
+def test_health_probe_alias(client) -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["service"] == "PixelPilot AI"
+
+
 def test_cors_allows_local_dev_origin_on_any_port(client) -> None:
     # Vite falls back to another port when the default is busy, so local origins on
     # any port must be allowed during development.

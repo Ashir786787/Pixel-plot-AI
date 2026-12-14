@@ -1,17 +1,19 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/toast-context'
 import {
   IconAlert,
   IconCheck,
   IconChevron,
   IconCode,
   IconEye,
+  IconNote,
   IconShield,
   IconSparkles,
 } from '@/components/ui/icons'
 import { ApiError, generateCodeSuggestion, updateFindingReview } from '@/services/api'
-import { categoryLabel, severityStyles } from '@/utils/formatters'
+import { categoryLabel, formatRelativeTime, severityStyles } from '@/utils/formatters'
 import {
   priorityScore,
   type CodeSuggestion,
@@ -51,9 +53,12 @@ export function FindingCard({
   onSuggestion,
   onReview,
 }: FindingCardProps) {
+  const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [reviewing, setReviewing] = useState(false)
+  const [savingNote, setSavingNote] = useState(false)
+  const [note, setNote] = useState(finding.reviewNote ?? '')
   const [error, setError] = useState<string>()
   const [reviewError, setReviewError] = useState<string>()
   const style = severityStyles[finding.severity]
@@ -68,6 +73,7 @@ export function FindingCard({
     try {
       const updated = await updateFindingReview(finding.id, nextStatus)
       onReview(updated)
+      showToast(`Finding marked ${reviewStyles[nextStatus].label.toLowerCase()}.`)
     } catch (caught) {
       setReviewError(
         caught instanceof ApiError
@@ -76,6 +82,30 @@ export function FindingCard({
       )
     } finally {
       setReviewing(false)
+    }
+  }
+
+  async function handleSaveNote(clear = false) {
+    if (savingNote || reviewing) return
+    setSavingNote(true)
+    setReviewError(undefined)
+    try {
+      const updated = await updateFindingReview(
+        finding.id,
+        reviewStatus,
+        clear ? '' : note.trim(),
+      )
+      onReview(updated)
+      setNote(updated.reviewNote ?? '')
+      showToast(clear ? 'Review note cleared.' : 'Review note saved.')
+    } catch (caught) {
+      setReviewError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'The review note could not be saved. Try again.',
+      )
+    } finally {
+      setSavingNote(false)
     }
   }
 
@@ -98,8 +128,9 @@ export function FindingCard({
   }
 
   return (
-    <article className="card overflow-hidden">
-      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
+    <article className="card group relative overflow-hidden transition-colors duration-200 hover:border-line">
+      <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1', style.bar)} />
+      <div className="flex flex-col gap-3 p-5 pl-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={style.badge} dot={style.dot}>
@@ -112,19 +143,19 @@ export function FindingCard({
               {categoryLabel(finding.category)}
             </span>
           </div>
-          <h3 className="mt-2 text-[15px] font-semibold leading-snug text-ink">
+          <h3 className="mt-2 text-base font-semibold leading-snug text-ink">
             {finding.title}
           </h3>
         </div>
         <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-          <div className="text-right">
-            <p className="text-lg font-bold leading-none text-ink">{priority}</p>
-            <p className="text-[11px] text-ink-faint">priority</p>
+          <div className="rounded-control border border-line bg-canvas px-2.5 py-1.5 text-right">
+            <p className="tabular text-lg font-bold leading-none text-ink">{priority}</p>
+            <p className="mt-0.5 text-[10px] uppercase tracking-wide text-ink-faint">priority</p>
           </div>
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-line-soft px-5 py-4">
+      <div className="space-y-3 border-t border-line-soft py-4 pl-6 pr-5">
         <Section icon={<IconEye />} label="Evidence">
           {finding.evidence}
         </Section>
@@ -134,7 +165,7 @@ export function FindingCard({
       </div>
 
       {open ? (
-        <div className="space-y-3 border-t border-line-soft bg-canvas px-5 py-4">
+        <div className="space-y-3 border-t border-line-soft bg-canvas py-4 pl-6 pr-5">
           <div className="grid grid-cols-3 gap-3">
             <Metric label="Impact" value={finding.impact} />
             <Metric label="Confidence" value={finding.confidence} />
@@ -143,7 +174,7 @@ export function FindingCard({
 
           <div className="rounded-lg border border-line bg-surface p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-              <span className="text-brand">
+              <span className="text-brand-500">
                 <IconCheck />
               </span>
               Review status
@@ -161,9 +192,53 @@ export function FindingCard({
                 </Button>
               ))}
             </div>
-            {finding.reviewNote ? (
-              <p className="mt-2 text-xs leading-relaxed text-ink-soft">{finding.reviewNote}</p>
-            ) : null}
+            <div className="mt-3 border-t border-line-soft pt-3">
+              <label
+                htmlFor={`review-note-${finding.id}`}
+                className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft"
+              >
+                <IconNote className="text-brand-500" />
+                Review note
+              </label>
+              <textarea
+                id={`review-note-${finding.id}`}
+                value={note}
+                maxLength={1000}
+                rows={2}
+                disabled={reviewing || savingNote}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Add context, an owner, or the fix you plan to make..."
+                className="focus-ring mt-1.5 w-full resize-y rounded-control border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={
+                    savingNote ||
+                    reviewing ||
+                    note.trim() === (finding.reviewNote ?? '')
+                  }
+                  onClick={() => void handleSaveNote()}
+                >
+                  {savingNote ? 'Saving…' : 'Save note'}
+                </Button>
+                {finding.reviewNote ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={savingNote || reviewing}
+                    onClick={() => void handleSaveNote(true)}
+                  >
+                    Clear note
+                  </Button>
+                ) : null}
+                {finding.reviewedAt ? (
+                  <span className="text-[11px] text-ink-faint">
+                    Reviewed {formatRelativeTime(finding.reviewedAt)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
             {reviewError ? (
               <p className="mt-2 flex items-start gap-1.5 text-xs text-critical">
                 <IconAlert className="mt-0.5 shrink-0 text-sm" />
@@ -174,7 +249,7 @@ export function FindingCard({
 
           {finding.implementation ? (
             <Section icon={<IconCode />} label="Quick implementation hint">
-              <code className="mt-1 block overflow-x-auto rounded-lg bg-navy px-3 py-2 text-xs text-brand-100">
+              <code className="mt-1 block overflow-x-auto rounded-control border border-line bg-panel px-3 py-2 text-xs text-brand-100">
                 {finding.implementation}
               </code>
             </Section>
@@ -183,7 +258,7 @@ export function FindingCard({
           <div className="rounded-lg border border-line bg-surface p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-                <span className="text-brand">
+                <span className="text-brand-500">
                   <IconCode />
                 </span>
                 Code suggestion
@@ -223,7 +298,7 @@ export function FindingCard({
                   <ul className="space-y-1.5">
                     {suggestion.notes.map((note) => (
                       <li key={note} className="flex gap-2 text-xs leading-relaxed text-ink-soft">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-500" />
                         {note}
                       </li>
                     ))}
@@ -251,7 +326,8 @@ export function FindingCard({
 
       <button
         onClick={() => setOpen((value) => !value)}
-        className="focus-ring flex w-full items-center justify-center gap-1.5 border-t border-line-soft py-2.5 text-xs font-medium text-brand hover:bg-brand-50"
+        aria-expanded={open}
+        className="focus-ring flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-line-soft py-3 text-xs font-semibold text-brand-600 transition-colors duration-200 hover:bg-brand-50/80 hover:text-brand-500"
       >
         <IconSparkles className="text-sm" />
         {open ? 'Hide detail' : 'Why this matters'}
@@ -262,21 +338,36 @@ export function FindingCard({
 }
 
 function CodeBlock({ label, code }: { label: string; code: string }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard?.writeText(code)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{label}</p>
         <button
           type="button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(code)
-          }}
-          className="focus-ring rounded text-[11px] font-medium text-brand hover:underline"
+          onClick={() => void copyCode()}
+          className="focus-ring inline-flex min-h-7 items-center rounded-md border border-line bg-canvas px-2 text-[11px] font-medium text-brand-600 transition-colors hover:border-brand-500/40 hover:text-brand-500"
         >
-          Copy
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto rounded-lg bg-navy px-3 py-2 text-[11px] leading-relaxed text-brand-100">
+      <pre className="overflow-x-auto rounded-control border border-line bg-panel px-3 py-2 text-[11px] leading-relaxed text-brand-100">
         <code>{code}</code>
       </pre>
     </div>
@@ -295,7 +386,7 @@ function Section({
   return (
     <div>
       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-        <span className="text-brand">{icon}</span>
+        <span className="text-brand-500">{icon}</span>
         {label}
       </p>
       <div className="mt-1 text-sm leading-relaxed text-ink">{children}</div>

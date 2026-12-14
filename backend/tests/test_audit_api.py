@@ -6,7 +6,7 @@ from app.core.config import settings as default_settings
 from app.application import create_app
 from app.services.image_processing import ProcessedImage
 from app.services.vision import MockVisionProvider, VisionProviderError
-from tests.helpers import jpeg_bytes, png_bytes
+from tests.helpers import authenticate, jpeg_bytes, png_bytes
 
 
 def upload(client, data: bytes | None = None, *, filename="screen.png", content_type="image/png"):
@@ -126,6 +126,7 @@ def test_upload_size_limit(tmp_path) -> None:
         vision_provider=MockVisionProvider(),
     )
     with TestClient(limited) as client:
+        authenticate(client)
         response = upload(client, b"x" * (1024 * 1024 + 1))
     assert response.status_code == 413
 
@@ -151,6 +152,7 @@ def test_provider_failure_does_not_persist_an_audit(tmp_path) -> None:
         vision_provider=FailingProvider(),
     )
     with TestClient(app) as client:
+        authenticate(client)
         response = upload(client)
         assert response.status_code == 502
         assert response.json()["detail"] == "Provider exploded safely."

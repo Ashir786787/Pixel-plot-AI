@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 from pathlib import Path
 
 from fastapi import (
@@ -20,13 +19,16 @@ from fastapi import (
 )
 
 from app.api.deps import (
+    get_current_user,
     get_database,
     get_design_assistant,
     get_settings,
     get_url_capturer,
     get_vision_provider,
+    owner_scope,
 )
 from app.api.schemas.audit import (
+    AuditComparison,
     AuditReport,
     AuditSummary,
     DashboardSummary,
@@ -34,21 +36,22 @@ from app.api.schemas.audit import (
     UrlCaptureRequest,
 )
 from app.api.schemas.accessibility import AccessibilityAudit
+from app.api.schemas.auth import UserSummary
 from app.api.schemas.design import CodeSuggestion, RedesignSpec
 from app.core.config import Settings
 from app.db.repository import Database
 from app.services.assistant import DesignAssistant
-from app.services.audit import build_report
+from app.services.audit_pipeline import analyse_and_persist
+from app.services.comparison import build_comparison
 from app.services.image_processing import (
     ALLOWED_MIME_TYPES,
     ImageValidationError,
-    ProcessedImage,
     process_image,
     safe_filename,
 )
 from app.services.llm import ImagePayload, VisionError
 from app.services.report_export import build_report_pdf
-from app.services.storage import delete_image, read_image, save_image
+from app.services.storage import delete_image, read_image
 from app.services.url_capture import (
     UrlCaptureError,
     UrlCaptureTimeoutError,
@@ -64,8 +67,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/audits", tags=["audits"])
 
 
-def _require_audit(database: Database, audit_id: str) -> AuditReport:
-    report = database.get_report(audit_id)
+def _require_audit(
+    database: Database, audit_id: str, owner_id: str | None = None
+) -> AuditReport:
+    report = database.get_report(audit_id, owner_id=owner_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Audit not found.")
     return report
@@ -104,69 +109,6 @@ def _download_name(report: AuditReport) -> str:
     return (slug or "pixelpilot-report")[:60] + ".pdf"
 
 
-
-async def _analyse_and_persist(
-    *,
-    image: ProcessedImage,
-    source_filename: str,
-    source_label: str,
-    input_type: InputType,
-    viewport: str,
-    request: Request,
-    database: Database,
-    provider: VisionProvider,
-    audit_name: str | None = None,
-    accessibility: AccessibilityAudit | None = None,
-) -> AuditReport:
-    """Run the provider, store the screenshot, and persist the report."""
-    started = time.perf_counter()
-    try:
-        analysis = await provider.analyze(image, viewport)
-    except VisionError as exc:
-        logger.warning(
-            "Vision analysis failed for %s using %s: %s",
-            source_label,
-            provider.provider_name,
-            exc.message,
-        )
-        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail=exc.message,
-            headers=headers,
-        ) from exc
-
-    upload_dir: Path = request.app.state.upload_dir
-    filename = save_image(image, upload_dir)
-    try:
-        report = build_report(
-            analysis=analysis,
-            image=image,
-            source_filename=source_filename,
-            viewport=viewport,
-            image_url=f"/api/uploads/{filename}",
-            input_type=input_type,
-            display_name=audit_name,
-            source_label=source_label,
-            accessibility=accessibility,
-        )
-        database.save_report(report, filename)
-    except Exception:
-        delete_image(filename, upload_dir)
-        logger.exception("Failed to persist audit for %s", source_label)
-        raise
-
-    logger.info(
-        "Audit %s completed in %.2fs with %s findings (provider=%s, input=%s)",
-        report.id,
-        time.perf_counter() - started,
-        report.finding_count,
-        provider.provider_name,
-        input_type.value,
-    )
-    return report
-
-
 @router.post(
     "/upload",
     response_model=AuditReport,
@@ -180,6 +122,7 @@ async def upload_audit(
     settings: Settings = Depends(get_settings),
     database: Database = Depends(get_database),
     provider: VisionProvider = Depends(get_vision_provider),
+    user: UserSummary = Depends(get_current_user),
 ) -> AuditReport:
     display_name = safe_filename(file.filename)
     content_type = (file.content_type or "").lower()
@@ -201,15 +144,16 @@ async def upload_audit(
     except ImageValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
-    return await _analyse_and_persist(
+    return await analyse_and_persist(
         image=image,
         source_filename=display_name,
         source_label=display_name,
         input_type=InputType.SCREENSHOT,
         viewport=viewport,
-        request=request,
+        upload_dir=request.app.state.upload_dir,
         database=database,
         provider=provider,
+        owner_id=user.id,
     )
 
 
@@ -226,6 +170,7 @@ async def capture_audit(
     database: Database = Depends(get_database),
     provider: VisionProvider = Depends(get_vision_provider),
     capturer: UrlCapturer = Depends(get_url_capturer),
+    user: UserSummary = Depends(get_current_user),
 ) -> AuditReport:
     if not settings.url_capture_enabled:
         raise HTTPException(
@@ -256,39 +201,61 @@ async def capture_audit(
     except ImageValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
-    return await _analyse_and_persist(
+    return await analyse_and_persist(
         image=image,
         source_filename=filename,
         source_label=captured.final_url[:500],
         input_type=InputType.URL,
         viewport=payload.viewport or f"{captured.width} x {captured.height}",
-        request=request,
+        upload_dir=request.app.state.upload_dir,
         database=database,
         provider=provider,
+        owner_id=user.id,
         audit_name=suggested_page_name(captured.title, captured.final_url),
         accessibility=captured.accessibility,
     )
 
 
 @router.get("/summary", response_model=DashboardSummary)
-def audit_summary(database: Database = Depends(get_database)) -> DashboardSummary:
-    return database.dashboard_summary()
+def audit_summary(
+    database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
+) -> DashboardSummary:
+    return database.dashboard_summary(owner_id=owner_scope(user))
+
+
+@router.get("/compare", response_model=AuditComparison)
+def compare_audits(
+    base: str = Query(..., min_length=1, max_length=200),
+    target: str = Query(..., min_length=1, max_length=200),
+    database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
+) -> AuditComparison:
+    """Compare two stored audits without changing either report."""
+    if base == target:
+        raise HTTPException(status_code=400, detail="Choose two different analyses to compare.")
+    scope = owner_scope(user)
+    base_report = _require_audit(database, base, scope)
+    target_report = _require_audit(database, target, scope)
+    return build_comparison(base_report, target_report)
 
 
 @router.get("", response_model=list[AuditSummary])
 def list_audits(
     limit: int = Query(100, ge=1, le=500),
     database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
 ) -> list[AuditSummary]:
-    return database.list_summaries(limit=limit)
+    return database.list_summaries(limit=limit, owner_id=owner_scope(user))
 
 
 @router.get("/{audit_id}", response_model=AuditReport, response_model_exclude_none=True)
 def get_audit(
     audit_id: str,
     database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
 ) -> AuditReport:
-    return _require_audit(database, audit_id)
+    return _require_audit(database, audit_id, owner_scope(user))
 
 
 @router.post(
@@ -301,8 +268,9 @@ async def generate_redesign(
     request: Request,
     database: Database = Depends(get_database),
     assistant: DesignAssistant = Depends(get_design_assistant),
+    user: UserSummary = Depends(get_current_user),
 ) -> RedesignSpec:
-    report = _require_audit(database, audit_id)
+    report = _require_audit(database, audit_id, owner_scope(user))
     image = _load_image_payload(request, database, audit_id)
     try:
         redesign = await assistant.generate_redesign(image, report)
@@ -331,8 +299,9 @@ async def generate_code_suggestion(
     request: Request,
     database: Database = Depends(get_database),
     assistant: DesignAssistant = Depends(get_design_assistant),
+    user: UserSummary = Depends(get_current_user),
 ) -> CodeSuggestion:
-    report = _require_audit(database, audit_id)
+    report = _require_audit(database, audit_id, owner_scope(user))
     finding = next((item for item in report.findings if item.id == finding_id), None)
     if finding is None:
         raise HTTPException(status_code=404, detail="Finding not found for this audit.")
@@ -361,6 +330,7 @@ def export_report(
     request: Request,
     settings: Settings = Depends(get_settings),
     database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
 ) -> Response:
     if not settings.pdf_ready:
         raise HTTPException(
@@ -368,7 +338,7 @@ def export_report(
             detail="PDF export is not available because ReportLab is not installed.",
         )
 
-    report = _require_audit(database, audit_id)
+    report = _require_audit(database, audit_id, owner_scope(user))
     filename = database.get_image_filename(audit_id)
     image = read_image(filename, request.app.state.upload_dir) if filename else None
 
@@ -395,8 +365,9 @@ def delete_audit(
     audit_id: str,
     request: Request,
     database: Database = Depends(get_database),
+    user: UserSummary = Depends(get_current_user),
 ) -> Response:
-    image_filename = database.delete_report(audit_id)
+    image_filename = database.delete_report(audit_id, owner_scope(user))
     if image_filename is None:
         raise HTTPException(status_code=404, detail="Audit not found.")
 

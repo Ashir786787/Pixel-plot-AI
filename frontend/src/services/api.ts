@@ -1,4 +1,5 @@
 import type {
+  AuditComparison,
   AuditReport,
   AuditSummary,
   CodeSuggestion,
@@ -6,6 +7,8 @@ import type {
   RedesignSpec,
   ReviewStatus,
 } from '@/types/audit'
+import type { AuthSession, AuthStatus, AuthUser, UserRole } from '@/types/auth'
+import type { ChatMessage, ChatTurn } from '@/types/chat'
 
 // Default to same-origin requests. The Vite dev and preview servers proxy
 // `/api` to the FastAPI backend, which avoids CORS and hostname mismatches.
@@ -42,9 +45,10 @@ export interface HealthStatus {
   service: string
   version: string
   environment: string
-  visionProvider: string
-  visionModel: string
-  visionReady: boolean
+  /** Provider details are only returned to a signed-in admin. */
+  visionProvider?: string
+  visionModel?: string
+  visionReady?: boolean
   urlCaptureEnabled: boolean
   urlCaptureReady: boolean
   accessibilityEnabled: boolean
@@ -95,6 +99,7 @@ async function request<T>(
     try {
       response = await fetch(`${API_BASE_URL}${path}`, {
         ...init,
+        credentials: 'include',
         signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {
@@ -112,6 +117,9 @@ async function request<T>(
     }
 
     if (!response.ok) {
+      if (response.status === 401 && !path.startsWith('/api/auth/')) {
+        window.dispatchEvent(new Event('pixelplot:unauthorized'))
+      }
       throw await buildError(response)
     }
     if (response.status === 204) {
@@ -133,6 +141,152 @@ export async function getHealth(): Promise<HealthStatus> {
   return request<HealthStatus>('/api/health', {}, 10_000)
 }
 
+export async function getAuthStatus(): Promise<AuthStatus> {
+  return request<AuthStatus>('/api/auth/status', {}, 10_000)
+}
+
+export async function login(email: string, password: string): Promise<AuthSession> {
+  return request<AuthSession>(
+    '/api/auth/login',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    },
+    20_000,
+  )
+}
+
+export async function setupWorkspace(input: {
+  email: string
+  password: string
+  displayName: string
+}): Promise<AuthSession> {
+  return request<AuthSession>(
+    '/api/auth/setup',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    20_000,
+  )
+}
+
+export async function signup(input: {
+  email: string
+  password: string
+  displayName: string
+}): Promise<AuthSession> {
+  return request<AuthSession>(
+    '/api/auth/signup',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    20_000,
+  )
+}
+
+export async function logout(): Promise<void> {
+  await request<void>('/api/auth/logout', { method: 'POST' }, 10_000)
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<AuthUser> {
+  return request<AuthUser>(
+    '/api/auth/password',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    20_000,
+  )
+}
+
+export async function deleteMyAccount(password: string): Promise<void> {
+  await request<void>(
+    '/api/auth/account',
+    {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    },
+    20_000,
+  )
+}
+
+export async function listUsers(): Promise<AuthUser[]> {
+  return request<AuthUser[]>('/api/admin/users')
+}
+
+export async function createUser(input: {
+  email: string
+  password: string
+  displayName: string
+  role: UserRole
+}): Promise<AuthUser> {
+  return request<AuthUser>(
+    '/api/admin/users',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    20_000,
+  )
+}
+
+export async function updateUser(
+  userId: string,
+  input: { displayName?: string; role?: UserRole; password?: string },
+): Promise<AuthUser> {
+  return request<AuthUser>(
+    `/api/admin/users/${encodeURIComponent(userId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    20_000,
+  )
+}
+
+export async function deleteUser(userId: string): Promise<void> {
+  await request<void>(
+    `/api/admin/users/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+    20_000,
+  )
+}
+
+export async function getChatMessages(): Promise<ChatMessage[]> {
+  return request<ChatMessage[]>('/api/chat/messages', {}, 20_000)
+}
+
+export async function sendChatMessage(
+  message: string,
+  auditId?: string,
+): Promise<ChatTurn> {
+  return request<ChatTurn>(
+    '/api/chat/messages',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(auditId ? { message, auditId } : { message }),
+    },
+    120_000,
+  )
+}
+
+export async function clearChatMessages(): Promise<void> {
+  await request<void>('/api/chat/messages', { method: 'DELETE' }, 15_000)
+}
+
 export async function getAudits(): Promise<AuditSummary[]> {
   return request<AuditSummary[]>('/api/audits')
 }
@@ -143,6 +297,14 @@ export async function getAudit(id: string): Promise<AuditReport> {
 
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   return request<DashboardSummary>('/api/audits/summary')
+}
+
+export async function getAuditComparison(
+  baseId: string,
+  targetId: string,
+): Promise<AuditComparison> {
+  const params = new URLSearchParams({ base: baseId, target: targetId })
+  return request<AuditComparison>(`/api/audits/compare?${params.toString()}`)
 }
 
 export async function uploadAudit(file: File, viewport: string): Promise<AuditReport> {
@@ -168,6 +330,23 @@ export async function captureAudit(url: string, viewport: string): Promise<Audit
       body: JSON.stringify({ url, viewport }),
     },
     180_000,
+  )
+}
+
+export async function captureCompetitor(input: {
+  baseAuditId: string
+  url: string
+  viewport: string
+  authorizationConfirmed: boolean
+}): Promise<AuditComparison> {
+  return request<AuditComparison>(
+    '/api/competitors/capture',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    240_000,
   )
 }
 
@@ -215,7 +394,7 @@ export async function downloadAuditPdf(id: string): Promise<void> {
   try {
     response = await fetch(
       `${API_BASE_URL}/api/audits/${encodeURIComponent(id)}/export`,
-      { signal: AbortSignal.timeout(120_000) },
+      { credentials: 'include', signal: AbortSignal.timeout(120_000) },
     )
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError'
@@ -241,5 +420,8 @@ export async function downloadAuditPdf(id: string): Promise<void> {
   document.body.append(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(objectUrl)
+  // Keep the blob URL alive well after the browser has consumed it. Revoking
+  // it too eagerly produces net::ERR_FILE_NOT_FOUND in Chromium even when the
+  // download has already started.
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000)
 }

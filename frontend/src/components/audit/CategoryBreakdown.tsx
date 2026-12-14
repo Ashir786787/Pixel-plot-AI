@@ -9,6 +9,12 @@ const toneBar = {
   poor: 'bg-critical',
 }
 
+const toneText = {
+  good: 'text-low',
+  fair: 'text-medium',
+  poor: 'text-critical',
+}
+
 export function CategoryBreakdown({ scores }: { scores: CategoryScore[] }) {
   const sorted = [...scores].sort((a, b) => a.score - b.score)
 
@@ -17,21 +23,28 @@ export function CategoryBreakdown({ scores }: { scores: CategoryScore[] }) {
       <CardHeader
         title="Category breakdown"
         subtitle="Lower scores indicate more impactful issues"
+        action={<span className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">0–100</span>}
       />
       <div className="space-y-4 p-5">
-        {sorted.map((item) => (
-          <div key={item.category}>
-            <div className="mb-1.5 flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-ink">{categoryLabel(item.category)}</span>
-              <span className="text-sm font-semibold text-ink-soft">{item.score}</span>
+        {sorted.map((item) => {
+          const tone = scoreTone(item.score)
+          return (
+            <div key={item.category}>
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-ink">{categoryLabel(item.category)}</span>
+                <span className={`tabular text-sm font-semibold ${toneText[tone]}`}>
+                  {item.score}
+                </span>
+              </div>
+              <ProgressBar
+                value={item.score}
+                label={`${categoryLabel(item.category)} score: ${item.score} out of 100`}
+                barClassName={toneBar[tone]}
+                className="h-1.5"
+              />
             </div>
-            <ProgressBar
-              value={item.score}
-              barClassName={toneBar[scoreTone(item.score)]}
-              className="h-1.5"
-            />
-          </div>
-        ))}
+          )
+        })}
       </div>
     </Card>
   )

@@ -42,7 +42,7 @@ export function RedesignPanel({ redesign, onGenerate, generating = false }: Rede
       <CardHeader
         title="Redesign specification"
         subtitle={`${redesign.provider} · ${redesign.model}`}
-        action={<IconLayers className="text-lg text-brand" />}
+        action={<IconLayers className="text-lg text-brand-500" />}
       />
       <div className="space-y-5 p-5">
         <div>
@@ -70,7 +70,7 @@ export function RedesignPanel({ redesign, onGenerate, generating = false }: Rede
                 <tbody>
                   {redesign.tokens.map((token) => (
                     <tr key={token.name} className="border-b border-line-soft align-top">
-                      <td className="py-2 pr-3 font-mono text-xs text-brand">{token.name}</td>
+                      <td className="py-2 pr-3 font-mono text-xs text-brand-600">{token.name}</td>
                       <td className="py-2 pr-3 font-mono text-xs text-ink">{token.value}</td>
                       <td className="py-2 text-xs text-ink-soft">{token.usage}</td>
                     </tr>
@@ -100,7 +100,7 @@ export function RedesignPanel({ redesign, onGenerate, generating = false }: Rede
                     <span className="font-semibold">Change.</span> {change.change}
                   </p>
                   {change.css ? (
-                    <pre className="mt-2 overflow-x-auto rounded-lg bg-navy px-3 py-2 text-[11px] leading-relaxed text-brand-100">
+                    <pre className="mt-2 overflow-x-auto rounded-control border border-line bg-panel px-3 py-2 text-[11px] leading-relaxed text-brand-100">
                       <code>{change.css}</code>
                     </pre>
                   ) : null}
@@ -134,7 +134,7 @@ export function RedesignPanel({ redesign, onGenerate, generating = false }: Rede
             <ol className="mt-2 space-y-2">
               {redesign.steps.map((step, index) => (
                 <li key={`${index}-${step}`} className="flex gap-2.5 text-sm leading-relaxed text-ink">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-200">
                     {index + 1}
                   </span>
                   {step}

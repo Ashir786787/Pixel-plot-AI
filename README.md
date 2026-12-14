@@ -1,6 +1,17 @@
-# PixelPilot AI
+# Pixel Plot
 
-**AI-Powered UI/UX Intelligence Auditor**
+**AI-assisted website auditing and improvement platform**
+
+> This repository is being expanded incrementally from the original PixelPilot AI
+> MVP into Pixel Plot. The product source of truth is
+> [`docs/PIXEL_PLOT_BUILD_SPEC.md`](docs/PIXEL_PLOT_BUILD_SPEC.md). Stage 1
+> replaced the light UI foundation with the dark Pixel Plot design system. Stage 2
+> added the responsive workspace shell: grouped navigation for every planned
+> module, truthful module availability pages, route loading/error/not-found
+> states, collapsible and mobile navigation, a projects-availability page, a real
+> reports list with per-analysis PDF export, and an overview that only plots score
+> trends and severity when real data exists. Accounts and project records remain
+> later work.
 
 Pre-Development Plan, Technical Blueprint, Timeline & Implementation Roadmap
 
@@ -14,19 +25,38 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 | Area | State |
 |---|---|
 | Frontend UI (React 19 + Vite + TypeScript + Tailwind CSS) | Complete interface, wired to the live API |
-| Pages | Dashboard, New Audit, Audit Report, History, Settings |
+| Pages | Login, self-service signup, first-run setup, User management, Overview, New Analysis, Projects (availability), Analysis History, Compare Analyses, Competitor Analysis, Design Lab, Reports, module status pages, Audit Report, Settings |
 | Backend (FastAPI + Pydantic) | Upload, guarded URL capture, vision adapters, validation, scoring, persistence |
+| Accounts and sessions | Local first-party accounts, self-service signup, PBKDF2 password hashing, HttpOnly session cookies, admin and member roles |
 | Vision model integration | Groq and Gemini adapters plus an offline mock provider |
-| Persistence | SQLite audit history, enrichment persistence, retrieval and deletion |
+| Persistence | SQLite audit history, per-user ownership, enrichment persistence, retrieval and deletion |
 | URL capture | Playwright capture of public pages with SSRF protections and axe-core checks |
 | Accessibility checks | axe-core 4.10.2 (vendored) on URL captures, stored as a bounded summary |
-| Redesign / code suggestions | Generated on demand, validated, persisted, and shown in the report |
+| Redesign / code suggestions | Generated on demand, validated, persisted, shown in the report, and explored in the Design Lab workspace |
+| AI assistant | Per-account chat with optional audit context; offline mock and provider-backed replies, persisted per account |
 | PDF export | ReportLab report with findings, accessibility, redesign, and code suggestions |
 | Evaluation | 16 reviewed cases: five synthetic fixtures plus eleven dated real-page snapshots, metric harness, recorded results |
-| Tests | 133 backend tests passing; frontend build and lint clean; live HTTP smoke script and recorded 51/51 run |
+| Tests | 169 backend tests passing; frontend build and lint clean; live HTTP smoke script (53/53 checks with auth) |
 
 ### What works end to end
 
+- Local workspace accounts: the first-run setup screen creates the workspace
+  admin, and that admin can add, reset, demote, or remove members from a
+  dedicated user-management page. After setup, the signup page lets people
+  create their own member account unless the deployment sets
+  `ALLOW_SIGNUP=false`. Passwords use PBKDF2-HMAC-SHA256 and sessions are opaque
+  tokens stored as SHA-256 hashes behind an HttpOnly SameSite=Lax cookie.
+- Per-user data isolation: members only see their own analyses and screenshots.
+  Admins see the whole workspace. Removing an account ends its sessions and
+  transfers its analyses to the acting admin instead of deleting them.
+- Members get account settings only: change their own password or delete their
+  account. Provider, model, and system-readiness details are returned only to a
+  signed-in admin.
+- Per-account AI assistant: the floating assistant answers questions about the
+  signed-in user's stored analyses and can attach the open report as context.
+  Transcripts are stored per account, can be cleared, and use the offline mock
+  when no provider key is configured. Replies are clearly labelled as AI
+  guidance, not measured user behaviour or WCAG compliance.
 - Screenshot upload with real PNG/JPEG validation, EXIF rotation, alpha
   flattening, pixel/size limits, and resizing to a bounded long edge.
 - Pluggable vision service: `VISION_PROVIDER=mock` works entirely offline;
@@ -41,6 +71,17 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
   heuristic audit score.
 - SQLite persistence, dashboard summary, audit history, report retrieval, and
   deletion of both metadata and the stored screenshot.
+- Transparent before/after comparison of two completed analyses: overall and
+  category score deltas, persistent findings, and newly added or no-longer-detected
+  findings. Different input type, viewport, or prompt version, an incomplete
+  audit, and heuristic-score limits are surfaced as explicit notes instead of
+  being hidden.
+- Competitor analysis workspace: pick one of your completed analyses as the
+  baseline, confirm that a public competitor page may be reviewed, and capture it
+  through the same guarded Chromium, vision-validation, scoring, and persistence
+  pipeline. The captured page is stored as its own history entry and compared
+  with your baseline; private addresses stay blocked and both sides should use
+  the same viewport.
 - Guarded public URL capture through headless Chromium: the page is rendered at
   the selected viewport, screenshotted, and pushed through the same vision,
   validation, scoring, and persistence pipeline as uploads.
@@ -55,12 +96,19 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 - Redesign specifications generated on demand from the screenshot and report:
   concept, design tokens, five or fewer targeted changes, verification steps,
   and a provider/model record. Results are validated and persisted.
+- Design Lab workspace (`/modules/design-lab`): pick any completed analysis,
+  load its stored report, generate or regenerate a saved redesign
+  specification, and review tokens, per-area changes, component guidance, and
+  implementation steps. The same specification appears inside the audit report;
+  the workspace only reuses that service, and every screen labels the output as
+  AI guidance that needs human review.
 - Per-finding CSS/React implementation suggestions generated on demand, with
   copy buttons in the report and persistence against the finding.
 - Per-finding review state (`open`, `acknowledged`, `resolved`, `ignored`) with
-  an optional note, persisted through `PATCH /api/findings/{finding_id}`.
-  Resolved and ignored findings are excluded from the dashboard's open and
-  critical finding counts.
+  an editable note and timestamp, persisted through
+  `PATCH /api/findings/{finding_id}`. The report can filter findings by severity,
+  open/done state, and text; resolved and ignored findings are excluded from the
+  dashboard's open and critical finding counts.
 - PDF export that includes the summary, score breakdown, findings, accessibility
   summary, redesign specification, and generated code suggestions.
 - Frontend loading, progress, retry, empty, not-found, and backend-unavailable
@@ -74,8 +122,9 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
   eleven real-page snapshots), but the real captures have one reviewer and no
   held-out split.
 - Frontend automated tests and a clean-setup CI workflow.
-- Authentication, multi-user ownership, deployment hardening, and a managed
-  database. The current persistence layer is single-user SQLite by design.
+- Deployment hardening for the local accounts: managed secrets, HTTPS-only
+  cookies, rate limiting, and audit logging. The current accounts and sessions
+  are designed for a single trusted server, not public multi-tenant hosting.
 - Cost tracking against a billing plan. The app records provider/model and
   latency, not token cost.
 
@@ -86,7 +135,7 @@ Planning baseline: 3-4 weeks · Individual or small-team build · MVP-first appr
 ```powershell
 npm install            # installs the frontend dependencies too
 npm run dev            # API on http://127.0.0.1:8000 + UI on http://localhost:3000
-npm test               # backend test suite (133 tests)
+npm test               # backend test suite (169 tests)
 npm run lint           # frontend lint
 npm run build          # production build in frontend/dist
 npm run preview        # preview the production build
@@ -119,7 +168,10 @@ Chromium cannot be launched, `POST /api/audits/url` returns 503 and the UI shows
 a retryable error.
 
 The default `.env` uses the offline mock provider, so no API key is required
-for development. To use the real model, set:
+for development. Open the app and complete the first-run setup screen to create
+the workspace admin account; add members from **User management**, or let people
+sign up themselves while `ALLOW_SIGNUP=true` (the default). Accounts and sessions
+are stored locally in SQLite. To use the real model, set:
 
 ```env
 VISION_PROVIDER=groq
@@ -164,7 +216,7 @@ If the dashboard says *Could not reach the PixelPilot backend*:
 From the repository root:
 
 ```powershell
-npm test        # backend: 133 pytest tests
+npm test        # backend: 169 pytest tests
 npm run lint    # frontend: oxlint
 npm run build   # frontend: TypeScript + Vite production build
 ```
@@ -174,18 +226,23 @@ npm run build   # frontend: TypeScript + Vite production build
 - [`docs/project-plan.md`](docs/project-plan.md) - scope, milestones, decisions, and delivery status.
 - [`docs/architecture.md`](docs/architecture.md) - components, request flows, data model, security, and error mapping.
 - [`docs/api-contract.md`](docs/api-contract.md) - every endpoint, camelCase schemas, enums, and curl examples.
-- [`docs/test-plan.md`](docs/test-plan.md) - 133-test breakdown, manual checklist, and known gaps.
+- [`docs/test-plan.md`](docs/test-plan.md) - 169-test breakdown, manual checklist, and known gaps.
 - [`docs/project-report.md`](docs/project-report.md) - final written report with evaluation results and limitations.
 - [`docs/presentation-outline.md`](docs/presentation-outline.md) - slide plan, demo script, and backup plan.
 - [`sample-data/README.md`](sample-data/README.md) - dataset structure and the real-screenshot labelling workflow.
 - [`backend/evaluation/README.md`](backend/evaluation/README.md) - metrics, matching rule, and recorded runs.
 
-Key API endpoints: `GET /api/health`, `POST /api/audits/upload`,
+Key API endpoints: `GET /api/health`, `POST /api/auth/setup`,
+`POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/audits/upload`,
 `POST /api/audits/url`, `GET /api/audits`, `GET /api/audits/summary`,
+`GET /api/audits/compare?base={id}&target={id}`,
+`POST /api/competitors/capture`,
 `GET /api/audits/{id}`, `DELETE /api/audits/{id}`,
 `POST /api/audits/{id}/redesign`,
 `POST /api/audits/{id}/findings/{finding_id}/code`,
-`PATCH /api/findings/{finding_id}`, and
+`PATCH /api/findings/{finding_id}`,
+`GET /api/chat/messages`, `POST /api/chat/messages`,
+`DELETE /api/chat/messages`, and
 `GET /api/audits/{id}/export`.
 
 The enrichment and export endpoints work on a stored audit:
@@ -199,6 +256,14 @@ The enrichment and export endpoints work on a stored audit:
   returned.
 - `GET /api/audits/{id}/export` returns a PDF attachment built from the stored
   report and any generated enrichments.
+- `GET /api/audits/compare?base={id}&target={id}` compares two stored reports.
+  Findings are matched by normalized title and category, and the response
+  includes explicit notes when comparison conditions differ.
+- `POST /api/competitors/capture` captures one authorized public competitor page
+  and returns its comparison with an owned completed audit. The captured report
+  is persisted with a `Competitor ·` name prefix. It requires
+  `authorizationConfirmed: true` and uses the same URL guard and capture limits
+  as `POST /api/audits/url`.
 
 Provider and capture errors map to the same useful HTTP statuses: missing or
 unknown provider key -> 503, timeout -> 504, rate limit -> 503 with
@@ -215,6 +280,22 @@ URL errors map to HTTP statuses the UI can act on: invalid or blocked URL → 40
 capture disabled or browser unavailable → 503, load timeout → 504, and a failed
 render → 502. Private-address capture is disabled by default;
 `URL_CAPTURE_ALLOW_PRIVATE=true` exists only for local integration tests.
+
+Competitor capture takes the same URL and viewport plus the owned baseline and an
+explicit authorization confirmation:
+
+```json
+{
+  "baseAuditId": "aud-1234",
+  "url": "https://competitor.example/pricing",
+  "viewport": "1440 x 900",
+  "authorizationConfirmed": true
+}
+```
+
+The response is the same comparison shape returned by
+`GET /api/audits/compare`; the new competitor report can then be opened or deleted
+like any other analysis.
 
 **Evaluation**
 
@@ -536,6 +617,8 @@ Build only the folders needed for the current phase. The structure is a target a
 | `POST /api/audits/upload` | Upload and analyze a screenshot. | MVP |
 | `GET /api/audits` | List saved audits. | MVP |
 | `GET /api/audits/summary` | Dashboard counts and score summary. | MVP |
+| `GET /api/audits/compare?base={id}&target={id}` | Compare two completed reports. | Implemented |
+| `POST /api/competitors/capture` | Capture an authorized public competitor page and compare it with an owned analysis. | Implemented / guarded |
 | `GET /api/audits/{audit_id}` | Retrieve a report and findings. | MVP |
 | `DELETE /api/audits/{audit_id}` | Delete audit metadata and associated file safely. | MVP |
 | `POST /api/audits/url` | Capture and audit a permitted public URL. | Phase 2 / guarded |

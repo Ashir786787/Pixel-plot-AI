@@ -48,7 +48,7 @@ export function AccessibilityPanel({ audit }: { audit?: AccessibilityAudit | nul
       <CardHeader
         title="Automated accessibility"
         subtitle={`${audit.engine} · supplementary evidence`}
-        action={<IconShield className="text-lg text-brand" />}
+        action={<IconShield className="text-lg text-brand-500" />}
       />
       <div className="space-y-4 p-5">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -87,7 +87,7 @@ export function AccessibilityPanel({ audit }: { audit?: AccessibilityAudit | nul
                 </p>
                 {violation.nodes.length > 0 ? (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-medium text-brand">
+                    <summary className="cursor-pointer text-xs font-medium text-brand-600">
                       Show affected elements
                     </summary>
                     <ul className="mt-2 space-y-2">

@@ -136,6 +136,48 @@ export interface AuditReport extends AuditSummary {
   codeSuggestions?: CodeSuggestion[]
 }
 
+export interface ComparisonEnd {
+  id: string
+  name: string
+  createdAt: string
+  status: AuditStatus
+  score: number
+  findingCount: number
+  criticalCount: number
+}
+
+export interface CategoryDelta {
+  category: CategoryId
+  label: string
+  baseScore: number
+  targetScore: number
+  delta: number
+  baseFindingCount: number
+  targetFindingCount: number
+}
+
+export interface ComparisonFinding {
+  title: string
+  category: CategoryId
+  severity: Severity
+  priority: number
+  reviewStatus: ReviewStatus
+}
+
+export interface AuditComparison {
+  base: ComparisonEnd
+  target: ComparisonEnd
+  scoreDelta: number
+  findingDelta: number
+  criticalDelta: number
+  persistentCount: number
+  addedFindings: ComparisonFinding[]
+  resolvedFindings: ComparisonFinding[]
+  categoryDeltas: CategoryDelta[]
+  comparable: boolean
+  notes: string[]
+}
+
 export const CATEGORIES: Category[] = [
   {
     id: 'visual-hierarchy',

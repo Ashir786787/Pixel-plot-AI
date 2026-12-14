@@ -1,7 +1,7 @@
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
+      <span className="relative flex h-9 w-9 items-center justify-center rounded-control bg-gradient-to-br from-brand-500 to-brand text-white shadow-[0_8px_18px_-10px_rgba(124,58,237,0.95)] ring-1 ring-inset ring-white/15">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
           <path
             d="M4 15.5 12 4l8 11.5"
@@ -16,10 +16,10 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact ? (
         <span className="leading-tight">
-          <span className="block text-sm font-bold tracking-tight text-white">
-            PixelPilot <span className="text-brand-500">AI</span>
+          <span className="block text-sm font-bold tracking-tight text-ink">
+            Pixel Plot
           </span>
-          <span className="block text-[11px] text-navy-400">UI/UX Intelligence Auditor</span>
+          <span className="block text-[11px] text-ink-soft">Website audit platform</span>
         </span>
       ) : null}
     </div>

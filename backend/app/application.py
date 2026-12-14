@@ -11,12 +11,12 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import audits, findings, health
+from app.api.routes import audits, auth, chat, competitors, findings, health, uploads, users
 from app.core.config import Settings, settings as default_settings
 from app.db.repository import Database
 from app.services.assistant import DesignAssistant
+from app.services.chat import ChatAssistant
 from app.services.url_capture import UrlCapturer
 from app.services.vision import VisionProvider
 
@@ -31,6 +31,7 @@ def create_app(
     vision_provider: VisionProvider | None = None,
     url_capturer: UrlCapturer | None = None,
     design_assistant: DesignAssistant | None = None,
+    chat_assistant: ChatAssistant | None = None,
 ) -> FastAPI:
     app_settings = settings_override or default_settings
     app = FastAPI(
@@ -60,15 +61,25 @@ def create_app(
     app.state.vision_provider_override = vision_provider
     app.state.url_capturer_override = url_capturer
     app.state.design_assistant_override = design_assistant
+    app.state.chat_assistant_override = chat_assistant
 
-    app.mount(
-        "/api/uploads",
-        StaticFiles(directory=resolved_upload_dir),
-        name="uploads",
-    )
     app.include_router(health.router, prefix="/api", tags=["health"])
+    # Conventional probe path for hosts and uptime checks. Kept out of the
+    # OpenAPI schema because /api/health is the documented endpoint.
+    app.add_api_route(
+        "/health",
+        health.health,
+        methods=["GET"],
+        include_in_schema=False,
+        tags=["health"],
+    )
+    app.include_router(auth.router, prefix="/api", tags=["auth"])
+    app.include_router(users.router, prefix="/api", tags=["users"])
+    app.include_router(uploads.router, prefix="/api", tags=["uploads"])
     app.include_router(audits.router, prefix="/api", tags=["audits"])
+    app.include_router(competitors.router, prefix="/api", tags=["competitors"])
     app.include_router(findings.router, prefix="/api", tags=["findings"])
+    app.include_router(chat.router, prefix="/api", tags=["chat"])
 
     logger.info(
         "PixelPilot API ready (provider=%s, model=%s, database=%s)",

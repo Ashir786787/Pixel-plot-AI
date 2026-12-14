@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.application import create_app
 from app.core.config import Settings
 from app.services.vision import MockVisionProvider
+from tests.helpers import authenticate, create_member, login
 
 
 @pytest.fixture()
@@ -21,4 +22,14 @@ def app(tmp_path):
 @pytest.fixture()
 def client(app):
     with TestClient(app) as test_client:
+        authenticate(test_client)
         yield test_client
+
+
+@pytest.fixture()
+def member_client(app, client):
+    """Authenticated member account in the same workspace as `client`."""
+    create_member(client)
+    with TestClient(app) as member:
+        login(member, email="member@example.com", password="test-member-password")
+        yield member

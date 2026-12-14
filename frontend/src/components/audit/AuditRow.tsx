@@ -6,7 +6,7 @@ import { formatRelativeTime, scoreTone } from '@/utils/formatters'
 
 const statusStyles = {
   completed: { className: 'bg-low-soft text-low', label: 'Completed' },
-  processing: { className: 'bg-brand-100 text-brand-600', label: 'Processing' },
+  processing: { className: 'bg-brand-50 text-brand-200', label: 'Processing' },
   failed: { className: 'bg-critical-soft text-critical', label: 'Failed' },
 }
 
@@ -22,16 +22,17 @@ export function AuditRow({ audit }: { audit: AuditSummary }) {
   return (
     <Link
       to={`/audits/${audit.id}`}
-      className="focus-ring group flex items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-brand-500"
+      className="focus-ring group flex min-h-16 items-center gap-3 rounded-control border border-line bg-surface/90 px-4 py-3.5 transition-all duration-200 ease-standard hover:-translate-y-0.5 hover:border-brand-500/50 hover:bg-surface-raised hover:shadow-card sm:gap-4"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink-soft">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-canvas text-ink-soft transition-colors group-hover:border-brand-500/30 group-hover:text-brand-600">
         {audit.inputType === 'url' ? <IconLinkIcon className="text-base" /> : <IconImage className="text-base" />}
       </span>
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{audit.name}</p>
-        <p className="mt-0.5 text-xs text-ink-soft">
+        <p className="mt-0.5 truncate text-xs text-ink-soft">
           {formatRelativeTime(audit.createdAt)} · {audit.findingCount} findings
+          {audit.criticalCount > 0 ? ` · ${audit.criticalCount} critical` : ''}
         </p>
       </div>
 
@@ -39,13 +40,13 @@ export function AuditRow({ audit }: { audit: AuditSummary }) {
         {status.label}
       </Badge>
 
-      <div className="w-10 text-right">
-        <span className={`text-sm font-bold ${scoreText[scoreTone(audit.score)]}`}>
+      <div className="w-11 shrink-0 text-right">
+        <span className={`tabular text-base font-bold ${scoreText[scoreTone(audit.score)]}`}>
           {audit.status === 'failed' ? '—' : audit.score}
         </span>
       </div>
 
-      <IconArrowRight className="text-base text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+      <IconArrowRight className="text-base text-ink-faint transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-brand-600" />
     </Link>
   )
 }

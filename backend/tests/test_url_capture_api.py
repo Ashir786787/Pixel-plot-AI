@@ -20,7 +20,7 @@ from app.services.url_capture import (
 )
 from app.services.url_guard import UrlValidationError
 from app.services.vision import MockVisionProvider
-from tests.helpers import png_bytes
+from tests.helpers import authenticate, png_bytes
 
 
 class FakeCapturer:
@@ -67,7 +67,9 @@ def build_client(
         vision_provider=MockVisionProvider(),
         url_capturer=capturer,
     )
-    return TestClient(app)
+    client = TestClient(app)
+    authenticate(client)
+    return client
 
 
 def test_url_capture_creates_a_persisted_url_report(tmp_path) -> None:
@@ -182,6 +184,7 @@ def test_url_capture_provider_failure_leaves_no_files(tmp_path) -> None:
         url_capturer=capturer,
     )
     with TestClient(app) as client:
+        authenticate(client)
         response = client.post(
             "/api/audits/url", json={"url": "https://example.com/"}
         )

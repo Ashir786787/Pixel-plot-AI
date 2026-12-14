@@ -1,11 +1,19 @@
 import { Button } from '@/components/ui/Button'
-import { IconDownload, IconLayers, IconTrash } from '@/components/ui/icons'
+import {
+  IconCompare,
+  IconCopy,
+  IconDownload,
+  IconLayers,
+  IconTrash,
+} from '@/components/ui/icons'
 
 interface ExportActionsProps {
   onDelete: () => void
   deleting?: boolean
   onGenerateRedesign: () => void
   onExportPdf: () => void
+  onCompare: () => void
+  onCopyLink: () => void
   generatingRedesign?: boolean
   exportingPdf?: boolean
   hasRedesign?: boolean
@@ -16,6 +24,8 @@ export function ExportActions({
   deleting = false,
   onGenerateRedesign,
   onExportPdf,
+  onCompare,
+  onCopyLink,
   generatingRedesign = false,
   exportingPdf = false,
   hasRedesign = false,
@@ -23,7 +33,6 @@ export function ExportActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        variant="secondary"
         size="sm"
         icon={<IconLayers />}
         onClick={onGenerateRedesign}
@@ -48,6 +57,24 @@ export function ExportActions({
         disabled={exportingPdf}
       >
         {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<IconCompare />}
+        onClick={onCompare}
+        title="Compare this analysis with another completed report"
+      >
+        Compare
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={<IconCopy />}
+        onClick={onCopyLink}
+        title="Copy a link to this report"
+      >
+        Copy link
       </Button>
       <Button
         variant="danger"
