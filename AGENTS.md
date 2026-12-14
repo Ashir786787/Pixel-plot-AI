@@ -25,7 +25,7 @@ npm test        # backend test suite
 npm run lint    # frontend lint
 npm run build   # frontend production build
 
-# Backend tests directly (151 currently, including one real Chromium capture)
+# Backend tests directly (169 currently, including one real Chromium capture)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
